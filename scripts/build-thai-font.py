@@ -45,12 +45,28 @@ for cp in TIGHTEN:
     x_min, _, x_max, _ = bounds_pen.bounds
     dx = PX - x_min
     width = int(x_max + dx + PX)
-    pen = T2CharStringPen(width, glyphset)
+    private = charstrings[name].private
+    # A CFF charstring stores its width relative to the private dict's
+    # nominalWidthX; T2CharStringPen writes whatever it is given.
+    pen = T2CharStringPen(width - private.nominalWidthX, glyphset)
     glyphset[name].draw(TransformPen(pen, (1, 0, 0, 1, dx, 0)))
-    cs = pen.getCharString(private=charstrings[name].private, globalSubrs=charstrings[name].globalSubrs)
+    cs = pen.getCharString(private=private, globalSubrs=charstrings[name].globalSubrs)
     charstrings[name] = cs
     hmtx[name] = (width, int(x_min + dx))
     print(f'{cp:04X} adv {width // PX}px (was 8), shift {dx // PX:+}px')
 
 font.save(out)
-print('saved', out)
+
+# Check: every Thai glyph's charstring width must equal its hmtx advance.
+from fontTools.pens.basePen import NullPen  # noqa: E402
+
+check = TTFont(out)
+check_top = check['CFF '].cff.topDictIndex[0]
+for cp, name in check.getBestCmap().items():
+    if not 0x0E00 <= cp <= 0x0E7F:
+        continue
+    cs = check_top.CharStrings[name]
+    cs.draw(NullPen())
+    if cs.width != check['hmtx'][name][0]:
+        sys.exit(f'{cp:04X}: charstring width {cs.width} != hmtx {check["hmtx"][name][0]}')
+print('saved', out, '(widths checked)')
