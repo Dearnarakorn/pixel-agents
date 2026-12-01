@@ -18,6 +18,8 @@ interface ZoomControlsProps {
   sidebar?: { open: boolean; onToggle: () => void };
   /** The overview panel's toggle, below the zoom buttons. */
   overview?: { open: boolean; onToggle: () => void };
+  /** Today's work board's toggle, below the overview's; `waiting` = items waiting on the user. */
+  board?: { open: boolean; onToggle: () => void; waiting: number };
 }
 
 /**
@@ -89,7 +91,7 @@ export function MobileZoomLevel({ zoom }: { zoom: number }) {
   );
 }
 
-export function ZoomControls({ zoom, onZoomChange, sidebar, overview }: ZoomControlsProps) {
+export function ZoomControls({ zoom, onZoomChange, sidebar, overview, board }: ZoomControlsProps) {
   const flash = useZoomFlash(zoom);
   const [hovered, setHovered] = useState(false);
   // Bumped per toggle: remounts the icon so its pop plays (never on first paint).
@@ -161,6 +163,29 @@ export function ZoomControls({ zoom, onZoomChange, sidebar, overview }: ZoomCont
             title={overview.open ? 'Hide overview' : 'Overview of all agents'}
           >
             <PixelIcon name="menu" />
+          </Button>
+        )}
+        {board && (
+          <Button
+            size="icon_lg"
+            variant={board.open ? 'active' : 'default'}
+            onClick={board.onToggle}
+            aria-pressed={board.open}
+            className="relative border-border! shadow-pixel"
+            title={
+              board.open
+                ? 'Hide work board'
+                : board.waiting > 0
+                  ? `Today's work board (${board.waiting} waiting on you)`
+                  : "Today's work board"
+            }
+          >
+            <PixelIcon name="board" />
+            {board.waiting > 0 && (
+              <span className="absolute -top-6 -right-6 px-2 bg-status-permission text-bg leading-none">
+                <PixelText text={String(board.waiting)} />
+              </span>
+            )}
           </Button>
         )}
       </div>

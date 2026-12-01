@@ -41,6 +41,7 @@ export type ServerMessage =
   | HooksConsentRequest
   | UsageBridgeStatus
   | UsageLimits
+  | BoardLoaded
   | ExternalAssetDirectoriesUpdated
   | AreaMappingsLoaded
   | CardOrderLoaded
@@ -377,6 +378,11 @@ export interface SettingsLoaded {
   showAreas: boolean;
   bypassPermissions: boolean;
   showHostDirectories: boolean;
+}
+
+export interface BoardLoaded {
+  type: 'boardLoaded';
+  board: Record<string, any> | null;
 }
 
 export interface BypassPermissionsUpdated {

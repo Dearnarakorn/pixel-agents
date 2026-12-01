@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
+import { BoardPanel } from './board/BoardPanel.js';
+import { subscribeWorkBoard, workBoard } from './board/workBoard.js';
 import { toMajorMinor } from './changelogData.js';
 import { CharactersView } from './characters/ui/CharactersView.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
@@ -21,6 +23,7 @@ import { Modal } from './components/ui/Modal.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
 import { MobileZoomLevel, ZoomControls } from './components/ZoomControls.js';
 import {
+  BOARD_OPEN_STORAGE_KEY,
   CONVERSATION_SIDEBAR_WIDTH_PX,
   OFFICE_CANVAS_TEST_ID,
   OVERVIEW_OPEN_STORAGE_KEY,
@@ -62,6 +65,15 @@ import { installTestHooks } from './testHooks.js';
 import { transport } from './transport/index.js';
 import { UsageBars } from './usage/UsageBars.js';
 import { useUsageBridge } from './usage/useUsageBridge.js';
+
+/** Remember whether a side panel is open, per browser. */
+function rememberPanel(key: string, open: boolean): void {
+  try {
+    window.localStorage.setItem(key, open ? 'open' : 'closed');
+  } catch {
+    // storage unavailable: the choice lasts for this page only
+  }
+}
 
 // Game state lives outside React — updated imperatively by message handlers
 const officeStateRef = { current: null as OfficeState | null };
@@ -279,12 +291,32 @@ function App() {
       return false;
     }
   });
+  // Today's work board panel, remembered per browser like the overview. The two
+  // share the spot beside the zoom buttons, so opening one shuts the other.
+  const [boardOpen, setBoardOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(BOARD_OPEN_STORAGE_KEY) === 'open';
+    } catch {
+      return false;
+    }
+  });
+  const board = useSyncExternalStore(subscribeWorkBoard, workBoard);
   const toggleOverview = useCallback(() => {
     setOverviewOpen((open) => {
-      try {
-        window.localStorage.setItem(OVERVIEW_OPEN_STORAGE_KEY, open ? 'closed' : 'open');
-      } catch {
-        // storage unavailable: the choice lasts for this page only
+      rememberPanel(OVERVIEW_OPEN_STORAGE_KEY, !open);
+      if (!open) {
+        setBoardOpen(false);
+        rememberPanel(BOARD_OPEN_STORAGE_KEY, false);
+      }
+      return !open;
+    });
+  }, []);
+  const toggleBoard = useCallback(() => {
+    setBoardOpen((open) => {
+      rememberPanel(BOARD_OPEN_STORAGE_KEY, !open);
+      if (!open) {
+        setOverviewOpen(false);
+        rememberPanel(OVERVIEW_OPEN_STORAGE_KEY, false);
       }
       return !open;
     });
@@ -622,8 +654,16 @@ function App() {
               onZoomChange={editor.handleZoomChange}
               sidebar={hasSidebar ? { open: sidebar.open, onToggle: sidebar.toggle } : undefined}
               overview={{ open: overviewOpen, onToggle: toggleOverview }}
+              board={
+                board === undefined
+                  ? undefined
+                  : { open: boardOpen, onToggle: toggleBoard, waiting: board?.waiting.length ?? 0 }
+              }
             />
           )}
+
+          {/* Today's work board (~/.pixel-agents/board.json), in the overview's spot. */}
+          {!isMobile && boardOpen && board !== undefined && <BoardPanel />}
 
           {/* The boss's view of every agent, beside the zoom buttons. */}
           {!isMobile && overviewOpen && (

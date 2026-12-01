@@ -57,6 +57,7 @@ import { recentCharactersMessage, recordCharacterUse } from './recentCharacters.
 import { launchStandaloneAgent } from './terminal/standaloneAgentLauncher.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import { applyUsageBridgeChoice, usageSnapshotMessages } from './usageLimits.js';
+import { workBoardMessage } from './workBoard.js';
 
 type WsSend = (message: Record<string, unknown>) => void;
 
@@ -716,6 +717,8 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   // 4a-ter. Usage bars: the operator's account usage, privileged clients only.
   if (ctx.privileged) {
     for (const message of usageSnapshotMessages()) send({ ...message });
+    // Today's work board, privileged too (the user's own task list).
+    send({ ...workBoardMessage() });
   }
 
   // 4b. Directory→Area mappings (must arrive before existingAgents so the

@@ -50,6 +50,7 @@ import { PtySessionManager } from './terminal/ptySessionManager.js';
 import { RemotePtySessions, startPtyHostProcess } from './terminal/remotePtySessions.js';
 import { reattachTerminalAgents } from './terminal/standaloneAgentLauncher.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
+import { watchWorkBoard } from './workBoard.js';
 import { isLoopbackHost, normalizeHostname } from './wsAuth.js';
 
 // ── Argument parsing ──────────────────────────────────────────
@@ -308,6 +309,8 @@ async function main(): Promise<void> {
     (message) => store.broadcast(message),
     store,
   );
+  // Today's work board (~/.pixel-agents/board.json): re-sent to every office when it changes.
+  const workBoardWatcher = watchWorkBoard((message) => store.broadcast({ ...message }));
 
   // ── Create server ──
   const server = new PixelAgentsServer();
@@ -526,6 +529,7 @@ async function main(): Promise<void> {
       // host: just disconnect; the agents keep running.
       await ptyManager.shutdown();
       characterProfilesWatcher.dispose();
+      workBoardWatcher.dispose();
       // With the PTY host, stop, not dispose: the saved list keeps whoever is
       // still running, for the next server to reattach. In process, dispose:
       // every terminal is gone, and the next server starts with no agents.

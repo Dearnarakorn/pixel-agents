@@ -52,6 +52,10 @@ export const JSONL_TOOL_EVENTS_WITH_HOOKS = true;
 export const ZONES_FILE_NAME = 'zones.json';
 /** How long a read of that file is reused before it is read again. */
 export const ZONES_CACHE_MS = 10_000;
+/** File under ~/.pixel-agents holding today's work board (written by the user's lead session). */
+export const WORK_BOARD_FILE_NAME = 'board.json';
+/** How often that file is checked for changes (size + mtime). */
+export const WORK_BOARD_POLL_MS = 5_000;
 /** Cooldown after user closes an agent via X. Must be > EXTERNAL_ACTIVE_THRESHOLD_MS
  *  so the file's mtime becomes stale before the dismissal expires. */
 export const DISMISSED_COOLDOWN_MS = 180_000; // 3 minutes

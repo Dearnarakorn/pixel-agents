@@ -247,6 +247,12 @@ export const OVERVIEW_REFRESH_MS = 1000;
 export const OVERVIEW_OTHER_ZONE = 'Other';
 /** localStorage key for whether the overview panel is open (per browser). */
 export const OVERVIEW_OPEN_STORAGE_KEY = 'pixel-agents.overviewOpen';
+/** localStorage key for whether the work board panel is open (per browser). */
+export const BOARD_OPEN_STORAGE_KEY = 'pixel-agents.boardOpen';
+/** Work board: older than this since its last update, it is drawn faded with a warning. */
+export const BOARD_STALE_MS = 2 * 60 * 60 * 1000;
+/** Work board: how often the panel re-checks the time (for the stale warning). */
+export const BOARD_REFRESH_MS = 30_000;
 /** localStorage key for the "camera follows the selected agent" preference (per browser). */
 export const CAMERA_FOLLOW_STORAGE_KEY = 'pixel-agents.cameraFollow';
 /** localStorage key for the desktop-notification preference (per browser, off by default). */

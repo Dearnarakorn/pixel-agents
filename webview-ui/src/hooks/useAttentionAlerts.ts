@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { boardWaitingCount } from '../board/workBoard.js';
 import { ATTENTION_CHECK_MS } from '../constants.js';
 import { showDesktopNotification } from '../desktopNotify.js';
 import { type AgentStatusKind, agentStatusKind } from '../office/agentStatusKind.js';
@@ -15,7 +16,8 @@ const ALERT_TEXT: Partial<Record<AgentStatusKind, string>> = {
 
 /**
  * Tells you about agents that need you even while the office is out of sight:
- * the tab title counts agents needing you or in error ("(2) Pixel Agents"),
+ * the tab title counts agents needing you or in error, plus the items today's
+ * work board says wait on you ("(2) Pixel Agents"),
  * and, when switched on in Settings, a desktop notification pops when an agent
  * starts needing you or fails (not on page load). Pressing the notification
  * selects the agent and opens its session in its app, like a second click.
@@ -56,7 +58,9 @@ export function useAttentionAlerts(
 
       let alerting = 0;
       for (const kind of kinds.values()) if (ALERT_KINDS.has(kind)) alerting += 1;
-      const title = alerting > 0 ? `(${alerting}) ${baseTitle}` : baseTitle;
+      // Things today's work board says wait on the user count too.
+      const needsYou = alerting + boardWaitingCount();
+      const title = needsYou > 0 ? `(${needsYou}) ${baseTitle}` : baseTitle;
       if (document.title !== title) document.title = title;
 
       // The first pass only records: no burst of notifications on page load.

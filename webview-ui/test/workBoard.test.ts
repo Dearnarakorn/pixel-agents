@@ -1,0 +1,102 @@
+/**
+ * Unit tests for the work board: the lenient parse, status colours, the stale
+ * rule and the store the panel and tab title read.
+ *
+ * Run with: npm test
+ */
+
+import assert from 'node:assert/strict';
+
+import { beforeEach, test } from 'vitest';
+
+import {
+  boardIsStale,
+  boardWaitingCount,
+  formatBaht,
+  handleBoardMessage,
+  parseWorkBoard,
+  resetWorkBoardForTests,
+  statusLabel,
+  statusTone,
+  workBoard,
+} from '../src/board/workBoard.js';
+import { BOARD_STALE_MS } from '../src/constants.js';
+
+const sample = {
+  version: 1,
+  date: '2026-12-01',
+  updated: '2026-12-01T09:50:00+07:00',
+  updated_by: 'Lead',
+  waiting_on_user: [{ text: 'Run tile A?', from: 'Analyst' }, { text: '' }, 'junk'],
+  tasks: [
+    {
+      title: 'Cut patches',
+      owner: 'Engineer',
+      status: 'aws',
+      last: '303/362',
+      next: 'merge',
+      eta: '10:00',
+      thb_spent: 1042,
+      thb_approved: 2700,
+    },
+    { title: 'Review', owner: 'Me', status: 'wait_other', thb_spent: null, thb_approved: null },
+    { owner: 'nobody' },
+  ],
+  timeline: [
+    { time: '10:00', text: 'Weekly', kind: 'meeting' },
+    { time: null, text: 'Change password', kind: 'overdue' },
+  ],
+};
+
+beforeEach(() => resetWorkBoardForTests());
+
+test('parse keeps usable entries and drops the rest', () => {
+  const board = parseWorkBoard(sample)!;
+  assert.equal(board.updatedBy, 'Lead');
+  assert.deepEqual(board.waiting, [{ text: 'Run tile A?', from: 'Analyst' }]);
+  assert.equal(board.tasks.length, 2);
+  assert.equal(board.tasks[0].thbSpent, 1042);
+  assert.equal(board.tasks[1].thbApproved, null);
+  assert.deepEqual(board.timeline[1], { time: undefined, text: 'Change password', kind: 'overdue' });
+});
+
+test('no board for anything that is not an object', () => {
+  assert.equal(parseWorkBoard(null), null);
+  assert.equal(parseWorkBoard([]), null);
+  assert.equal(parseWorkBoard('x'), null);
+  assert.deepEqual(parseWorkBoard({})?.tasks, []);
+});
+
+test('status colours', () => {
+  assert.equal(statusTone('aws'), 'active');
+  assert.equal(statusTone('working'), 'active');
+  assert.equal(statusTone('wait_t22'), 'waiting');
+  assert.equal(statusTone('blocked'), 'blocked');
+  assert.equal(statusTone('done'), 'done');
+  assert.equal(statusTone('something'), 'muted');
+  assert.equal(statusLabel('something'), 'something');
+});
+
+test('stale after two hours', () => {
+  const board = parseWorkBoard(sample)!;
+  const at = Date.parse(sample.updated);
+  assert.equal(boardIsStale(board, at + BOARD_STALE_MS - 1), false);
+  assert.equal(boardIsStale(board, at + BOARD_STALE_MS + 1), true);
+  assert.equal(boardIsStale(parseWorkBoard({})!, at), false);
+});
+
+test('money', () => {
+  assert.equal(formatBaht(1042), '1,042');
+  assert.equal(formatBaht(27.2), '27.2');
+  assert.equal(formatBaht(null), '–');
+});
+
+test('the store: nothing yet, then the board, then none', () => {
+  assert.equal(workBoard(), undefined);
+  assert.equal(handleBoardMessage({ type: 'usageLimits' }), false);
+  assert.equal(handleBoardMessage({ type: 'boardLoaded', board: sample }), true);
+  assert.equal(boardWaitingCount(), 1);
+  handleBoardMessage({ type: 'boardLoaded', board: null });
+  assert.equal(workBoard(), null);
+  assert.equal(boardWaitingCount(), 0);
+});

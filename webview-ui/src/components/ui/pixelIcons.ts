@@ -344,6 +344,17 @@ export const ICONS = {
     '########',
     '........',
   ],
+  // A clipboard with ticked lines: today's work board.
+  board: [
+    '..####..',
+    '##.##.##',
+    '#......#',
+    '#.#.##.#',
+    '#......#',
+    '#.#.##.#',
+    '#......#',
+    '########',
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type PixelIconName = keyof typeof ICONS;

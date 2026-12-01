@@ -121,6 +121,8 @@ components:
         # Usage bars (the account's plan limits)
         - $ref: '#/components/schemas/UsageBridgeStatus'
         - $ref: '#/components/schemas/UsageLimits'
+        # Today's work board (~/.pixel-agents/board.json)
+        - $ref: '#/components/schemas/BoardLoaded'
         - $ref: '#/components/schemas/ExternalAssetDirectoriesUpdated'
         - $ref: '#/components/schemas/AreaMappingsLoaded'
         - $ref: '#/components/schemas/CardOrderLoaded'
@@ -905,6 +907,26 @@ components:
           const: officeThemeUpdated
         theme:
           $ref: '#/components/schemas/OfficeTheme'
+
+    BoardLoaded:
+      description: |
+        Today's work board, read from ~/.pixel-agents/board.json: sent on
+        `webviewReady` and again whenever the file changes. Privileged sockets
+        only (it is the user's own task list). `null` when the file is missing
+        or is not a JSON object; its contents are validated by the webview.
+      type: object
+      additionalProperties: false
+      required: [type, board]
+      properties:
+        type:
+          const: boardLoaded
+        board:
+          oneOf:
+            - type: object
+              description: |
+                Opaque board object (version, date, updated, updated_by,
+                waiting_on_user, tasks, timeline). Format owned by the webview.
+            - type: 'null'
 
     BypassPermissionsUpdated:
       description: |
