@@ -911,8 +911,8 @@ components:
     BoardLoaded:
       description: |
         Today's work board, read from ~/.pixel-agents/board.json: sent on
-        `webviewReady` and again whenever the file changes. Privileged sockets
-        only (it is the user's own task list). `null` when the file is missing
+        `webviewReady` and again whenever the file changes, to every office
+        (view-only ones included). `null` when the file is missing
         or is not a JSON object; its contents are validated by the webview.
       type: object
       additionalProperties: false

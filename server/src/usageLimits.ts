@@ -34,7 +34,6 @@ interface StoredUsage extends ReportedUsage {
 export const PRIVILEGED_BROADCAST_TYPES: ReadonlySet<string> = new Set([
   'usageLimits',
   'usageBridgeStatus',
-  'boardLoaded', // the user's own task board (workBoard.ts)
 ]);
 
 let cache: Record<string, StoredUsage> | null = null;

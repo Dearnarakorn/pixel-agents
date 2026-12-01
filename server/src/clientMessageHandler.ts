@@ -717,9 +717,10 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   // 4a-ter. Usage bars: the operator's account usage, privileged clients only.
   if (ctx.privileged) {
     for (const message of usageSnapshotMessages()) send({ ...message });
-    // Today's work board, privileged too (the user's own task list).
-    send({ ...workBoardMessage() });
   }
+  // Today's work board, to every office, view-only ones included (the owner's
+  // usual tab is one; the server listens on loopback).
+  send({ ...workBoardMessage() });
 
   // 4b. Directory→Area mappings (must arrive before existingAgents so the
   // webview seat-preference logic has the dict when characters are created).
