@@ -139,18 +139,73 @@ export function statusTone(status: string): BoardTone {
 }
 
 const STATUS_LABELS: Record<BoardStatus, string> = {
-  working: 'กำลังทำ',
-  aws: 'รันบน AWS',
-  wait_boss: 'รอ Boss',
-  wait_t22: 'รอ t22',
-  wait_user: 'รอตัดสิน',
-  wait_other: 'รอคนอื่น',
-  blocked: 'ติดขัด',
-  done: 'เสร็จ',
+  working: 'Working',
+  aws: 'On AWS',
+  wait_boss: 'Waiting Boss',
+  wait_t22: 'Waiting t22',
+  wait_user: 'Needs decision',
+  wait_other: 'Waiting others',
+  blocked: 'Blocked',
+  done: 'Done',
 };
+
+/** Known statuses in the order the filter chips list them. */
+const STATUS_ORDER = Object.keys(STATUS_LABELS);
 
 export function statusLabel(status: string): string {
   return (STATUS_LABELS as Record<string, string>)[status] ?? status;
+}
+
+// ── Filters (per browser) ──
+
+export interface BoardFilters {
+  showLastNext: boolean;
+  showProgress: boolean;
+  /** Statuses whose tasks are hidden. */
+  hiddenStatuses: string[];
+}
+
+export const DEFAULT_BOARD_FILTERS: BoardFilters = {
+  showLastNext: true,
+  showProgress: true,
+  hiddenStatuses: [],
+};
+
+/** Saved filters (JSON from localStorage), falling back to the defaults field by field. */
+export function parseBoardFilters(raw: string | null): BoardFilters {
+  if (!raw) return DEFAULT_BOARD_FILTERS;
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (!isObject(v)) return DEFAULT_BOARD_FILTERS;
+    return {
+      showLastNext: typeof v.showLastNext === 'boolean' ? v.showLastNext : true,
+      showProgress: typeof v.showProgress === 'boolean' ? v.showProgress : true,
+      hiddenStatuses: Array.isArray(v.hiddenStatuses)
+        ? v.hiddenStatuses.filter((s): s is string => typeof s === 'string')
+        : [],
+    };
+  } catch {
+    return DEFAULT_BOARD_FILTERS;
+  }
+}
+
+/** The statuses the board's tasks have, with how many each: known ones in their order, then the rest. */
+export function statusCounts(tasks: BoardTask[]): Array<{ status: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const t of tasks) counts.set(t.status, (counts.get(t.status) ?? 0) + 1);
+  const rank = (s: string) => {
+    const i = STATUS_ORDER.indexOf(s);
+    return i === -1 ? STATUS_ORDER.length : i;
+  };
+  return [...counts]
+    .map(([status, count]) => ({ status, count }))
+    .sort((a, b) => rank(a.status) - rank(b.status) || a.status.localeCompare(b.status));
+}
+
+/** The tasks the filters show. */
+export function visibleTasks(tasks: BoardTask[], filters: BoardFilters): BoardTask[] {
+  const hidden = new Set(filters.hiddenStatuses);
+  return tasks.filter((t) => !hidden.has(t.status));
 }
 
 /** "09:50" from the board's ISO time, in this browser's time zone; undefined if unreadable. */

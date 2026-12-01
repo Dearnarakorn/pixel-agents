@@ -1,21 +1,32 @@
 import {
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   useEffect,
   useState,
   useSyncExternalStore,
 } from 'react';
 
 import { PixelText } from '../components/ui/PixelText.js';
-import { BOARD_REFRESH_MS, BOARD_WIDTH_STORAGE_KEY, PROGRESS_BLOCKS } from '../constants.js';
 import {
+  BOARD_FILTERS_STORAGE_KEY,
+  BOARD_REFRESH_MS,
+  BOARD_WIDTH_STORAGE_KEY,
+  PROGRESS_BLOCKS,
+} from '../constants.js';
+import {
+  type BoardFilters,
   boardIsStale,
   boardPanelWidth,
   type BoardTone,
+  DEFAULT_BOARD_FILTERS,
   formatBaht,
+  parseBoardFilters,
+  statusCounts,
   statusLabel,
   statusTone,
   subscribeWorkBoard,
   updatedClock,
+  visibleTasks,
   workBoard,
 } from './workBoard.js';
 
@@ -53,6 +64,35 @@ function ProgressBar({ progress, tone }: { progress: number | null; tone: BoardT
   );
 }
 
+/** A filter toggle: a column or a status, shown on (bordered, in its colour) or off (dim). */
+function FilterChip({
+  on,
+  tone = 'muted',
+  onClick,
+  children,
+}: {
+  on: boolean;
+  tone?: BoardTone;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const chipClass = !on
+    ? 'text-text-muted border-transparent line-through opacity-60'
+    : tone === 'muted'
+      ? 'text-text border-border'
+      : TONE_CLASS[tone];
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`inline-flex items-center gap-x-4 border-2 px-4 rounded-none bg-transparent cursor-pointer ${chipClass}`}
+    >
+      {children}
+    </button>
+  );
+}
+
 /** Timeline entries by kind. */
 function timelineClass(kind: string | undefined): string {
   if (kind === 'overdue') return 'text-status-error';
@@ -76,7 +116,7 @@ export function BoardPanel() {
 
   const stale = board ? boardIsStale(board, now) : false;
   const clock = board ? updatedClock(board.updated) : undefined;
-  const who = board?.user ?? 'คุณ';
+  const who = board?.user ?? 'you';
 
   // Width: dragged from the right edge and remembered per browser; else a share of the window.
   const [dragged, setDragged] = useState<number | null>(() => {
@@ -123,6 +163,31 @@ export function BoardPanel() {
   // A long last/next cell shows two lines; hover shows it all, a tap opens it in place.
   const [openRow, setOpenRow] = useState<number | null>(null);
 
+  // Filters: which columns show and which statuses are hidden, remembered per browser.
+  const [filters, setFilters] = useState<BoardFilters>(() => {
+    try {
+      return parseBoardFilters(window.localStorage.getItem(BOARD_FILTERS_STORAGE_KEY));
+    } catch {
+      return DEFAULT_BOARD_FILTERS;
+    }
+  });
+  const updateFilters = (next: BoardFilters) => {
+    setFilters(next);
+    try {
+      window.localStorage.setItem(BOARD_FILTERS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // storage unavailable: the filters last for this page only
+    }
+  };
+  const toggleStatus = (status: string) => {
+    const hidden = filters.hiddenStatuses.includes(status)
+      ? filters.hiddenStatuses.filter((s) => s !== status)
+      : [...filters.hiddenStatuses, status];
+    updateFilters({ ...filters, hiddenStatuses: hidden });
+  };
+  const tasks = board ? visibleTasks(board.tasks, filters) : [];
+  const hiddenCount = board ? board.tasks.length - tasks.length : 0;
+
   return (
     <div
       role="region"
@@ -148,7 +213,7 @@ export function BoardPanel() {
       />
       <div className="flex items-center gap-8 px-10 py-6 border-b-2 border-border">
         <span className="flex-1 text-sm">
-          บอร์ดงานวันนี้{board?.date ? ` · ${board.date}` : ''}
+          Today's board{board?.date ? ` · ${board.date}` : ''}
         </span>
         {board && (
           <span
@@ -156,17 +221,51 @@ export function BoardPanel() {
             title={board.updated}
           >
             {stale && <span>⚠</span>}
-            <span>อัปเดตล่าสุด</span>
+            <span>Updated</span>
             {clock ? <PixelText text={clock} /> : <span>–</span>}
-            {board.updatedBy && <span>โดย {board.updatedBy}</span>}
-            {stale && <span>(เกิน 2 ชม.)</span>}
+            {board.updatedBy && <span>by {board.updatedBy}</span>}
+            {stale && <span>(over 2 h ago)</span>}
           </span>
         )}
       </div>
 
+      {/* Filters: columns on/off, statuses shown. */}
+      {board && board.tasks.length > 0 && (
+        <div className="flex items-center flex-wrap gap-x-6 gap-y-4 px-10 py-4 border-b-2 border-border text-xs">
+          <FilterChip
+            on={filters.showLastNext}
+            onClick={() => updateFilters({ ...filters, showLastNext: !filters.showLastNext })}
+          >
+            Last → Next
+          </FilterChip>
+          <FilterChip
+            on={filters.showProgress}
+            onClick={() => updateFilters({ ...filters, showProgress: !filters.showProgress })}
+          >
+            Progress
+          </FilterChip>
+          <span className="w-2 h-14 bg-border mx-4" aria-hidden="true" />
+          {statusCounts(board.tasks).map(({ status, count }) => (
+            <FilterChip
+              key={status}
+              on={!filters.hiddenStatuses.includes(status)}
+              tone={statusTone(status)}
+              onClick={() => toggleStatus(status)}
+            >
+              {statusLabel(status)} <PixelText text={String(count)} />
+            </FilterChip>
+          ))}
+          {hiddenCount > 0 && (
+            <span className="inline-flex items-center gap-x-4 text-text-muted">
+              <PixelText text={String(hiddenCount)} /> hidden
+            </span>
+          )}
+        </div>
+      )}
+
       {!board ? (
         <p className="px-10 py-8 text-sm text-text-muted">
-          {board === null ? 'ยังไม่มีบอร์ด' : 'กำลังโหลดบอร์ด…'}
+          {board === null ? 'No board yet.' : 'Loading the board…'}
         </p>
       ) : (
         <div className={`overflow-y-auto ${stale ? 'opacity-60' : ''}`}>
@@ -174,9 +273,8 @@ export function BoardPanel() {
           {board.waiting.length > 0 && (
             <section className="m-8 border-2 border-status-permission px-8 py-6">
               <h3 className="flex items-center gap-x-6 text-sm text-status-permission mb-4">
-                <span>รอ{who}</span>
+                <span>Waiting on {who} ·</span>
                 <PixelText text={String(board.waiting.length)} />
-                <span>เรื่อง</span>
               </h3>
               <ul className="flex flex-col gap-3">
                 {board.waiting.map((item, i) => (
@@ -191,20 +289,24 @@ export function BoardPanel() {
 
           {/* (b) The tasks. */}
           <section className="px-8 py-4">
-            {board.tasks.length === 0 ? (
-              <p className="px-2 text-sm text-text-muted">ไม่มีงานในบอร์ด</p>
+            {tasks.length === 0 ? (
+              <p className="px-2 text-sm text-text-muted">
+                {board.tasks.length === 0 ? 'No tasks on the board.' : 'Every task is filtered out.'}
+              </p>
             ) : (
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-xs text-text-muted text-left">
-                    <th className="px-4 py-3 font-normal w-[22%]">งาน · ใคร</th>
-                    <th className="px-4 py-3 font-normal">สถานะ</th>
-                    <th className="px-4 py-3 font-normal">ล่าสุด → ต่อไป</th>
-                    <th className="px-4 py-3 font-normal whitespace-nowrap">ความคืบหน้า</th>
+                    <th className="px-4 py-3 font-normal w-[22%]">Task · Owner</th>
+                    <th className="px-4 py-3 font-normal">Status</th>
+                    {filters.showLastNext && <th className="px-4 py-3 font-normal">Last → Next</th>}
+                    {filters.showProgress && (
+                      <th className="px-4 py-3 font-normal whitespace-nowrap">Progress</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
-                  {board.tasks.map((task, i) => (
+                  {tasks.map((task, i) => (
                     <tr key={i} className="border-t border-border align-top">
                       <td className="px-4 py-4">
                         <div>{task.title}</div>
@@ -218,38 +320,43 @@ export function BoardPanel() {
                         </span>
                         {task.eta && (
                           <div className="flex items-center gap-x-6 text-xs text-text-muted mt-2">
-                            <span>ถึง</span>
+                            <span>by</span>
                             <PixelText text={task.eta} />
                           </div>
                         )}
                       </td>
-                      <td
-                        className="px-4 py-4 cursor-pointer"
-                        title={[task.last, task.next && `→ ${task.next}`].filter(Boolean).join('\n')}
-                        onClick={() => setOpenRow((row) => (row === i ? null : i))}
-                      >
-                        {task.last && (
-                          <div className={openRow === i ? '' : 'line-clamp-2'}>{task.last}</div>
-                        )}
-                        {task.next && (
-                          <div className={`text-text-muted ${openRow === i ? '' : 'line-clamp-2'}`}>
-                            → {task.next}
-                          </div>
-                        )}
-                      </td>
-                      <td
-                        className="px-4 py-4 whitespace-nowrap"
-                        title={
-                          task.thbSpent !== null || task.thbApproved !== null
-                            ? `ใช้ ${formatBaht(task.thbSpent)} / อนุมัติ ${formatBaht(task.thbApproved)} บาท`
-                            : undefined
-                        }
-                      >
-                        <ProgressBar
-                          progress={task.progress}
-                          tone={statusTone(task.status)}
-                        />
-                      </td>
+                      {filters.showLastNext && (
+                        <td
+                          className="px-4 py-4 cursor-pointer"
+                          title={[task.last, task.next && `→ ${task.next}`]
+                            .filter(Boolean)
+                            .join('\n')}
+                          onClick={() => setOpenRow((row) => (row === i ? null : i))}
+                        >
+                          {task.last && (
+                            <div className={openRow === i ? '' : 'line-clamp-2'}>{task.last}</div>
+                          )}
+                          {task.next && (
+                            <div
+                              className={`text-text-muted ${openRow === i ? '' : 'line-clamp-2'}`}
+                            >
+                              → {task.next}
+                            </div>
+                          )}
+                        </td>
+                      )}
+                      {filters.showProgress && (
+                        <td
+                          className="px-4 py-4 whitespace-nowrap"
+                          title={
+                            task.thbSpent !== null || task.thbApproved !== null
+                              ? `Spent ${formatBaht(task.thbSpent)} / approved ${formatBaht(task.thbApproved)} THB`
+                              : undefined
+                          }
+                        >
+                          <ProgressBar progress={task.progress} tone={statusTone(task.status)} />
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -260,7 +367,7 @@ export function BoardPanel() {
           {/* (c) Today's timeline. */}
           {board.timeline.length > 0 && (
             <section className="px-10 py-6 border-t-2 border-border">
-              <h3 className="text-xs text-text-muted mb-4">วันนี้</h3>
+              <h3 className="text-xs text-text-muted mb-4">Today</h3>
               <ul className="flex flex-col gap-2">
                 {board.timeline.map((item, i) => (
                   <li key={i} className={`flex gap-8 text-sm ${timelineClass(item.kind)}`}>
@@ -269,7 +376,7 @@ export function BoardPanel() {
                     </span>
                     <span className="flex-1 min-w-0">
                       {item.text}
-                      {item.kind === 'overdue' && ' (เลยกำหนด)'}
+                      {item.kind === 'overdue' && ' (overdue)'}
                     </span>
                   </li>
                 ))}

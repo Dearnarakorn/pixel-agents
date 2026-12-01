@@ -13,12 +13,16 @@ import {
   boardIsStale,
   boardPanelWidth,
   boardWaitingCount,
+  DEFAULT_BOARD_FILTERS,
   formatBaht,
   handleBoardMessage,
+  parseBoardFilters,
   parseWorkBoard,
   resetWorkBoardForTests,
+  statusCounts,
   statusLabel,
   statusTone,
+  visibleTasks,
   workBoard,
 } from '../src/board/workBoard.js';
 import {
@@ -106,6 +110,34 @@ test('panel width: a share of the window, or the dragged width, kept in bounds',
   assert.equal(boardPanelWidth(2000, 100), BOARD_MIN_WIDTH_PX);
   assert.equal(boardPanelWidth(1000, 5000), 1000 - BOARD_LEFT_PX - BOARD_RIGHT_MARGIN_PX);
   assert.equal(boardPanelWidth(300, null), BOARD_MIN_WIDTH_PX); // tiny window: still usable
+});
+
+test('filters: saved values read field by field, statuses counted and hidden', () => {
+  assert.deepEqual(parseBoardFilters(null), DEFAULT_BOARD_FILTERS);
+  assert.deepEqual(parseBoardFilters('{bad'), DEFAULT_BOARD_FILTERS);
+  assert.deepEqual(parseBoardFilters('{"showProgress":false,"hiddenStatuses":["done",3]}'), {
+    showLastNext: true,
+    showProgress: false,
+    hiddenStatuses: ['done'],
+  });
+  const board = parseWorkBoard({
+    tasks: [
+      { title: 'a', status: 'done' },
+      { title: 'b', status: 'aws' },
+      { title: 'c', status: 'done' },
+      { title: 'd', status: 'odd' },
+    ],
+  })!;
+  assert.deepEqual(statusCounts(board.tasks), [
+    { status: 'aws', count: 1 },
+    { status: 'done', count: 2 },
+    { status: 'odd', count: 1 },
+  ]);
+  const shown = visibleTasks(board.tasks, { ...DEFAULT_BOARD_FILTERS, hiddenStatuses: ['done'] });
+  assert.deepEqual(
+    shown.map((t) => t.title),
+    ['b', 'd'],
+  );
 });
 
 test('money', () => {
