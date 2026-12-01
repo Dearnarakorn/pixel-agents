@@ -64,6 +64,14 @@ test('parse keeps usable entries and drops the rest', () => {
   assert.equal(board.tasks.length, 2);
   assert.equal(board.tasks[0].thbSpent, 1042);
   assert.equal(board.tasks[1].thbApproved, null);
+  assert.equal(board.tasks[0].progress, null);
+  const progress = (p: unknown) =>
+    parseWorkBoard({ tasks: [{ title: 't', progress: p }] })!.tasks[0].progress;
+  assert.equal(progress(62.4), 62);
+  assert.equal(progress('80%'), 80);
+  assert.equal(progress(150), 100);
+  assert.equal(progress(-5), 0);
+  assert.equal(progress('x'), null);
   assert.deepEqual(board.timeline[1], { time: undefined, text: 'Change password', kind: 'overdue' });
 });
 

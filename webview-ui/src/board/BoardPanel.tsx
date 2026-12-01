@@ -6,7 +6,7 @@ import {
 } from 'react';
 
 import { PixelText } from '../components/ui/PixelText.js';
-import { BOARD_REFRESH_MS, BOARD_WIDTH_STORAGE_KEY } from '../constants.js';
+import { BOARD_REFRESH_MS, BOARD_WIDTH_STORAGE_KEY, PROGRESS_BLOCKS } from '../constants.js';
 import {
   boardIsStale,
   boardPanelWidth,
@@ -27,6 +27,31 @@ const TONE_CLASS: Record<BoardTone, string> = {
   done: 'text-status-success border-status-success',
   muted: 'text-text-muted border-border',
 };
+
+/** Fill colour per tone, for the progress blocks. */
+const TONE_FILL: Record<BoardTone, string> = {
+  active: 'bg-status-active',
+  waiting: 'bg-status-permission',
+  blocked: 'bg-status-error',
+  done: 'bg-status-success',
+  muted: 'bg-text-muted',
+};
+
+/** Progress as ten pixel blocks plus "60%"; "–" when the board gives none. */
+function ProgressBar({ progress, tone }: { progress: number | null; tone: BoardTone }) {
+  if (progress === null) return <span className="text-text-muted">–</span>;
+  const filled = Math.round(progress / (100 / PROGRESS_BLOCKS));
+  return (
+    <span className={`inline-flex items-center gap-6 ${TONE_CLASS[tone]}`}>
+      <span className="inline-flex gap-1" aria-hidden="true">
+        {Array.from({ length: PROGRESS_BLOCKS }, (_, i) => (
+          <span key={i} className={`w-4 h-10 ${i < filled ? TONE_FILL[tone] : 'bg-border'}`} />
+        ))}
+      </span>
+      <PixelText text={`${progress}%`} />
+    </span>
+  );
+}
 
 /** Timeline entries by kind. */
 function timelineClass(kind: string | undefined): string {
@@ -175,9 +200,7 @@ export function BoardPanel() {
                     <th className="px-4 py-3 font-normal w-[22%]">งาน · ใคร</th>
                     <th className="px-4 py-3 font-normal">สถานะ</th>
                     <th className="px-4 py-3 font-normal">ล่าสุด → ต่อไป</th>
-                    <th className="px-4 py-3 font-normal text-right whitespace-nowrap">
-                      ใช้ / อนุมัติ (บาท)
-                    </th>
+                    <th className="px-4 py-3 font-normal whitespace-nowrap">ความคืบหน้า</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -214,9 +237,18 @@ export function BoardPanel() {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-4 text-right whitespace-nowrap">
-                        <PixelText text={formatBaht(task.thbSpent)} /> /{' '}
-                        <PixelText text={formatBaht(task.thbApproved)} />
+                      <td
+                        className="px-4 py-4 whitespace-nowrap"
+                        title={
+                          task.thbSpent !== null || task.thbApproved !== null
+                            ? `ใช้ ${formatBaht(task.thbSpent)} / อนุมัติ ${formatBaht(task.thbApproved)} บาท`
+                            : undefined
+                        }
+                      >
+                        <ProgressBar
+                          progress={task.progress}
+                          tone={statusTone(task.status)}
+                        />
                       </td>
                     </tr>
                   ))}

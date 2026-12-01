@@ -38,6 +38,8 @@ export interface BoardTask {
   last?: string;
   next?: string;
   eta?: string;
+  /** 0–100, or null when the board gives none. */
+  progress: number | null;
   thbSpent: number | null;
   thbApproved: number | null;
 }
@@ -74,6 +76,13 @@ function amount(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+/** A progress figure clamped to 0–100 and rounded, or null (missing, not a number). */
+function percent(value: unknown): number | null {
+  const n = typeof value === 'string' ? Number(value.replace('%', '')) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n)) return null;
+  return Math.round(Math.min(100, Math.max(0, n)));
+}
+
 function list(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(isObject) : [];
 }
@@ -97,6 +106,7 @@ export function parseWorkBoard(raw: unknown): WorkBoard | null {
       last: text(item.last),
       next: text(item.next),
       eta: text(item.eta),
+      progress: percent(item.progress),
       thbSpent: amount(item.thb_spent),
       thbApproved: amount(item.thb_approved),
     });
