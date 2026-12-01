@@ -1,0 +1,14 @@
+UnifontThai.otf
+
+A subset of GNU Unifont 17.0.05 (unifont-17.0.05.otf from
+https://unifoundry.com/pub/unifont/unifont-17.0.05/font-builds/), cut to the
+Thai block (U+0E00-U+0E7F) and the space with fontTools subset. Used as the
+Thai fallback of the office's pixel font, which has no Thai glyphs.
+
+GNU Unifont is dual-licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org) and the GNU GPL version 2 or later with the GNU
+font embedding exception. This subset is distributed under the SIL Open Font
+License 1.1; the license and copyright notices are kept in the font's name
+table. Copyright (C) 1998-2026 Roman Czyborra, Paul Hardy, Qianqian Fang,
+Andrew Miller, Johnnie Weaver, David Corbett, Ælla Chiana Moskopp,
+Rebecca Bettencourt, Ho-Seok Ee, et al.

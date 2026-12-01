@@ -51,7 +51,7 @@ export function BoardPanel() {
     <div
       role="region"
       aria-label="Today's work board"
-      className="absolute top-8 left-64 z-10 w-640 max-w-[calc(100vw-80px)] max-h-[80vh] flex flex-col bg-bg border-2 border-border shadow-pixel text-text"
+      className="absolute top-8 left-64 z-20 w-640 max-w-[calc(100vw-80px)] max-h-[80vh] flex flex-col bg-bg border-2 border-border shadow-pixel text-text"
     >
       <div className="flex items-center gap-8 px-10 py-6 border-b-2 border-border">
         <span className="flex-1 text-sm">
