@@ -253,6 +253,16 @@ export const BOARD_OPEN_STORAGE_KEY = 'pixel-agents.boardOpen';
 export const BOARD_STALE_MS = 2 * 60 * 60 * 1000;
 /** Work board: how often the panel re-checks the time (for the stale warning). */
 export const BOARD_REFRESH_MS = 30_000;
+/** localStorage key for the work board panel's width, dragged from its right edge (per browser). */
+export const BOARD_WIDTH_STORAGE_KEY = 'pixel-agents.boardWidth';
+/** Work board panel: its width until dragged, as a share of the window's width. */
+export const BOARD_DEFAULT_WIDTH_SHARE = 0.48;
+/** Work board panel: narrowest it can be dragged to. */
+export const BOARD_MIN_WIDTH_PX = 420;
+/** Work board panel: room it always leaves on the right of the window. */
+export const BOARD_RIGHT_MARGIN_PX = 80;
+/** Work board panel: left edge (beside the zoom buttons, like the overview). */
+export const BOARD_LEFT_PX = 64;
 /** localStorage key for the "camera follows the selected agent" preference (per browser). */
 export const CAMERA_FOLLOW_STORAGE_KEY = 'pixel-agents.cameraFollow';
 /** localStorage key for the desktop-notification preference (per browser, off by default). */

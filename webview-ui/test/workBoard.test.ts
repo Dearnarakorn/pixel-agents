@@ -11,6 +11,7 @@ import { beforeEach, test } from 'vitest';
 
 import {
   boardIsStale,
+  boardPanelWidth,
   boardWaitingCount,
   formatBaht,
   handleBoardMessage,
@@ -20,7 +21,13 @@ import {
   statusTone,
   workBoard,
 } from '../src/board/workBoard.js';
-import { BOARD_STALE_MS } from '../src/constants.js';
+import {
+  BOARD_DEFAULT_WIDTH_SHARE,
+  BOARD_LEFT_PX,
+  BOARD_MIN_WIDTH_PX,
+  BOARD_RIGHT_MARGIN_PX,
+  BOARD_STALE_MS,
+} from '../src/constants.js';
 
 const sample = {
   version: 1,
@@ -83,6 +90,14 @@ test('stale after two hours', () => {
   assert.equal(boardIsStale(board, at + BOARD_STALE_MS - 1), false);
   assert.equal(boardIsStale(board, at + BOARD_STALE_MS + 1), true);
   assert.equal(boardIsStale(parseWorkBoard({})!, at), false);
+});
+
+test('panel width: a share of the window, or the dragged width, kept in bounds', () => {
+  assert.equal(boardPanelWidth(2000, null), Math.round(2000 * BOARD_DEFAULT_WIDTH_SHARE));
+  assert.equal(boardPanelWidth(2000, 700), 700);
+  assert.equal(boardPanelWidth(2000, 100), BOARD_MIN_WIDTH_PX);
+  assert.equal(boardPanelWidth(1000, 5000), 1000 - BOARD_LEFT_PX - BOARD_RIGHT_MARGIN_PX);
+  assert.equal(boardPanelWidth(300, null), BOARD_MIN_WIDTH_PX); // tiny window: still usable
 });
 
 test('money', () => {

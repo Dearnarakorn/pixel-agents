@@ -1,9 +1,15 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import { PixelText } from '../components/ui/PixelText.js';
-import { BOARD_REFRESH_MS } from '../constants.js';
+import { BOARD_REFRESH_MS, BOARD_WIDTH_STORAGE_KEY } from '../constants.js';
 import {
   boardIsStale,
+  boardPanelWidth,
   type BoardTone,
   formatBaht,
   statusLabel,
@@ -47,24 +53,88 @@ export function BoardPanel() {
   const clock = board ? updatedClock(board.updated) : undefined;
   const who = board?.user ?? 'คุณ';
 
+  // Width: dragged from the right edge and remembered per browser; else a share of the window.
+  const [dragged, setDragged] = useState<number | null>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(BOARD_WIDTH_STORAGE_KEY));
+      return Number.isFinite(saved) && saved > 0 ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const width = boardPanelWidth(windowWidth, dragged);
+  const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const startX = e.clientX;
+    const startWidth = width;
+    let last = startWidth;
+    const move = (ev: PointerEvent) => {
+      last = boardPanelWidth(window.innerWidth, startWidth + ev.clientX - startX);
+      setDragged(last);
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      try {
+        window.localStorage.setItem(BOARD_WIDTH_STORAGE_KEY, String(last));
+      } catch {
+        // storage unavailable: the width lasts for this page only
+      }
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  };
+
+  // A long last/next cell shows two lines; hover shows it all, a tap opens it in place.
+  const [openRow, setOpenRow] = useState<number | null>(null);
+
   return (
     <div
       role="region"
       aria-label="Today's work board"
-      className="absolute top-8 left-64 z-20 w-640 max-w-[calc(100vw-80px)] max-h-[80vh] flex flex-col bg-bg border-2 border-border shadow-pixel text-text"
+      style={{ width }}
+      className="absolute top-8 left-64 z-20 max-h-[80vh] flex flex-col bg-bg border-2 border-border shadow-pixel text-text"
     >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Drag to resize the work board"
+        title="Drag to resize"
+        onPointerDown={startResize}
+        onDoubleClick={() => {
+          setDragged(null);
+          try {
+            window.localStorage.removeItem(BOARD_WIDTH_STORAGE_KEY);
+          } catch {
+            // storage unavailable
+          }
+        }}
+        className="absolute top-0 -right-6 w-10 h-full z-10 cursor-ew-resize touch-none"
+      />
       <div className="flex items-center gap-8 px-10 py-6 border-b-2 border-border">
         <span className="flex-1 text-sm">
           บอร์ดงานวันนี้{board?.date ? ` · ${board.date}` : ''}
         </span>
         {board && (
           <span
-            className={`text-xs ${stale ? 'text-status-permission' : 'text-text-muted'}`}
+            className={`inline-flex items-center flex-wrap gap-x-6 text-xs ${stale ? 'text-status-permission' : 'text-text-muted'}`}
             title={board.updated}
           >
-            {stale ? '⚠ ' : ''}อัปเดตล่าสุด {clock ? <PixelText text={clock} /> : '–'}
-            {board.updatedBy ? ` โดย ${board.updatedBy}` : ''}
-            {stale ? ' (เกิน 2 ชม.)' : ''}
+            {stale && <span>⚠</span>}
+            <span>อัปเดตล่าสุด</span>
+            {clock ? <PixelText text={clock} /> : <span>–</span>}
+            {board.updatedBy && <span>โดย {board.updatedBy}</span>}
+            {stale && <span>(เกิน 2 ชม.)</span>}
           </span>
         )}
       </div>
@@ -78,8 +148,10 @@ export function BoardPanel() {
           {/* (a) What waits on the user, on top. */}
           {board.waiting.length > 0 && (
             <section className="m-8 border-2 border-status-permission px-8 py-6">
-              <h3 className="text-sm text-status-permission mb-4">
-                รอ{who} <PixelText text={String(board.waiting.length)} /> เรื่อง
+              <h3 className="flex items-center gap-x-6 text-sm text-status-permission mb-4">
+                <span>รอ{who}</span>
+                <PixelText text={String(board.waiting.length)} />
+                <span>เรื่อง</span>
               </h3>
               <ul className="flex flex-col gap-3">
                 {board.waiting.map((item, i) => (
@@ -100,10 +172,12 @@ export function BoardPanel() {
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-xs text-text-muted text-left">
-                    <th className="px-4 py-3 font-normal">งาน · ใคร</th>
+                    <th className="px-4 py-3 font-normal w-[22%]">งาน · ใคร</th>
                     <th className="px-4 py-3 font-normal">สถานะ</th>
                     <th className="px-4 py-3 font-normal">ล่าสุด → ต่อไป</th>
-                    <th className="px-4 py-3 font-normal text-right">ใช้ / อนุมัติ (บาท)</th>
+                    <th className="px-4 py-3 font-normal text-right whitespace-nowrap">
+                      ใช้ / อนุมัติ (บาท)
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -120,14 +194,25 @@ export function BoardPanel() {
                           {statusLabel(task.status)}
                         </span>
                         {task.eta && (
-                          <div className="text-xs text-text-muted mt-2">
-                            ถึง <PixelText text={task.eta} />
+                          <div className="flex items-center gap-x-6 text-xs text-text-muted mt-2">
+                            <span>ถึง</span>
+                            <PixelText text={task.eta} />
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-4">
-                        {task.last && <div>{task.last}</div>}
-                        {task.next && <div className="text-text-muted">→ {task.next}</div>}
+                      <td
+                        className="px-4 py-4 cursor-pointer"
+                        title={[task.last, task.next && `→ ${task.next}`].filter(Boolean).join('\n')}
+                        onClick={() => setOpenRow((row) => (row === i ? null : i))}
+                      >
+                        {task.last && (
+                          <div className={openRow === i ? '' : 'line-clamp-2'}>{task.last}</div>
+                        )}
+                        {task.next && (
+                          <div className={`text-text-muted ${openRow === i ? '' : 'line-clamp-2'}`}>
+                            → {task.next}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-4 text-right whitespace-nowrap">
                         <PixelText text={formatBaht(task.thbSpent)} /> /{' '}

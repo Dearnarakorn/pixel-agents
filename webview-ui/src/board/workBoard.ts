@@ -7,7 +7,13 @@
  * that is not an object at all is "no board".
  */
 
-import { BOARD_STALE_MS } from '../constants.js';
+import {
+  BOARD_DEFAULT_WIDTH_SHARE,
+  BOARD_LEFT_PX,
+  BOARD_MIN_WIDTH_PX,
+  BOARD_RIGHT_MARGIN_PX,
+  BOARD_STALE_MS,
+} from '../constants.js';
 
 export type BoardStatus =
   | 'working'
@@ -163,6 +169,15 @@ export function boardIsStale(board: WorkBoard, now: number): boolean {
 export function formatBaht(value: number | null): string {
   if (value === null) return '–';
   return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+/** The panel's width for a window `windowWidth` wide: the dragged width when there
+ *  is one, else BOARD_DEFAULT_WIDTH_SHARE of the window; never narrower than
+ *  BOARD_MIN_WIDTH_PX nor wider than the window leaves room for. */
+export function boardPanelWidth(windowWidth: number, dragged: number | null): number {
+  const max = Math.max(BOARD_MIN_WIDTH_PX, windowWidth - BOARD_LEFT_PX - BOARD_RIGHT_MARGIN_PX);
+  const wanted = dragged ?? Math.round(windowWidth * BOARD_DEFAULT_WIDTH_SHARE);
+  return Math.min(max, Math.max(BOARD_MIN_WIDTH_PX, wanted));
 }
 
 // ── The board as the server last sent it, outside React (like usage/usageStore.ts) ──

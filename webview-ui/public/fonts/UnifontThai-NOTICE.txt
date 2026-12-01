@@ -2,8 +2,10 @@ UnifontThai.otf
 
 A subset of GNU Unifont 17.0.05 (unifont-17.0.05.otf from
 https://unifoundry.com/pub/unifont/unifont-17.0.05/font-builds/), cut to the
-Thai block (U+0E00-U+0E7F) and the space with fontTools subset. Used as the
-Thai fallback of the office's pixel font, which has no Thai glyphs.
+Thai block (U+0E00-U+0E7F) and the space with fontTools subset, and the
+glyphs that carry no marks (leading vowels, sara a/aa, mai yamok, paiyannoi)
+tightened to their ink plus one pixel each side (scripts/build-thai-font.py).
+Used as the Thai fallback of the office's pixel font, which has no Thai glyphs.
 
 GNU Unifont is dual-licensed under the SIL Open Font License 1.1
 (https://openfontlicense.org) and the GNU GPL version 2 or later with the GNU
