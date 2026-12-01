@@ -3,8 +3,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { PixelText } from '../components/ui/PixelText.js';
 import { BOARD_REFRESH_MS } from '../constants.js';
 import {
-  type BoardTone,
   boardIsStale,
+  type BoardTone,
   formatBaht,
   statusLabel,
   statusTone,
