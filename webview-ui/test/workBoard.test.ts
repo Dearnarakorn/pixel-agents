@@ -19,6 +19,7 @@ import {
   parseBoardFilters,
   parseWorkBoard,
   resetWorkBoardForTests,
+  shortenPaths,
   statusCounts,
   statusLabel,
   statusTone,
@@ -92,8 +93,19 @@ test('status colours', () => {
   assert.equal(statusTone('wait_t22'), 'waiting');
   assert.equal(statusTone('blocked'), 'blocked');
   assert.equal(statusTone('done'), 'done');
+  assert.equal(statusTone('review'), 'waiting');
+  assert.equal(statusLabel('review'), 'In review');
   assert.equal(statusTone('something'), 'muted');
   assert.equal(statusLabel('something'), 'something');
+});
+
+test('waiting items print file names, not paths; counts stay', () => {
+  assert.equal(
+    shortenPaths('ตอบคำถาม (_ref/sprint_drafts/Sprint_28.md) ก่อน'),
+    'ตอบคำถาม (Sprint_28.md) ก่อน',
+  );
+  assert.equal(shortenPaths('read C:\\work\\notes\\plan.md now'), 'read C:\\plan.md now');
+  assert.equal(shortenPaths('303/362 tiles, 1/21'), '303/362 tiles, 1/21');
 });
 
 test('stale after two hours', () => {

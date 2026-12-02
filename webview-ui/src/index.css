@@ -10,7 +10,10 @@
 
 /* Thai has no glyphs in FS Pixel Sans: a Thai-only subset of GNU Unifont
    (pixel art too, OFL; fonts/UnifontThai-NOTICE.txt) draws it instead of the
-   system's smooth Thai font. */
+   system's smooth Thai font. Unifont's consonants stand half an em tall,
+   above FS Pixel Sans's ascenders (7/16 em), so Thai is drawn at 80 %:
+   0.4 em, between the Latin x-height and ascender, and at the board's 20 px
+   text each Unifont pixel is exactly one CSS pixel. */
 @font-face {
   font-family: 'Unifont Thai';
   font-style: normal;
@@ -18,6 +21,7 @@
   font-display: swap;
   src: url('/fonts/UnifontThai.otf') format('opentype');
   unicode-range: U+0E00-0E7F;
+  size-adjust: 80%;
 }
 
 :root {

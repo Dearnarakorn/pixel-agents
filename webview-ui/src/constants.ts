@@ -263,6 +263,8 @@ export const BOARD_MIN_WIDTH_PX = 420;
 export const BOARD_RIGHT_MARGIN_PX = 80;
 /** localStorage key for the work board's filters: shown columns, hidden statuses (per browser). */
 export const BOARD_FILTERS_STORAGE_KEY = 'pixel-agents.boardFilters';
+/** Whether the board's "Waiting on" box is folded, per browser. */
+export const BOARD_WAITING_FOLDED_STORAGE_KEY = 'pixel-agents.boardWaitingFolded';
 /** Work board: how many pixel blocks a task's progress bar is drawn with (10 % each). */
 export const PROGRESS_BLOCKS = 10;
 /** Work board panel: left edge (beside the zoom buttons, like the overview). */

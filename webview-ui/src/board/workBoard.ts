@@ -18,6 +18,7 @@ import {
 export type BoardStatus =
   | 'working'
   | 'aws'
+  | 'review'
   | 'wait_boss'
   | 'wait_t22'
   | 'wait_user'
@@ -132,7 +133,7 @@ export type BoardTone = 'active' | 'waiting' | 'blocked' | 'done' | 'muted';
 
 export function statusTone(status: string): BoardTone {
   if (status === 'working' || status === 'aws') return 'active';
-  if (status.startsWith('wait_')) return 'waiting';
+  if (status.startsWith('wait_') || status === 'review') return 'waiting';
   if (status === 'blocked') return 'blocked';
   if (status === 'done') return 'done';
   return 'muted';
@@ -141,6 +142,7 @@ export function statusTone(status: string): BoardTone {
 const STATUS_LABELS: Record<BoardStatus, string> = {
   working: 'Working',
   aws: 'On AWS',
+  review: 'In review',
   wait_boss: 'Waiting Boss',
   wait_t22: 'Waiting t22',
   wait_user: 'Needs decision',
@@ -154,6 +156,16 @@ const STATUS_ORDER = Object.keys(STATUS_LABELS);
 
 export function statusLabel(status: string): string {
   return (STATUS_LABELS as Record<string, string>)[status] ?? status;
+}
+
+/**
+ * A waiting item as the panel prints it: every file path shortened to its file
+ * name ("_ref/drafts/plan.md" → "plan.md"), so a path doesn't fill the box.
+ * Only paths ending in a file extension: "303/362" is a count, not a path.
+ * The full text stays in the item's tooltip.
+ */
+export function shortenPaths(text: string): string {
+  return text.replace(/(?:[\w.~-]+[\\/])+([\w-]+\.[A-Za-z]\w*)/g, '$1');
 }
 
 // ── Filters (per browser) ──

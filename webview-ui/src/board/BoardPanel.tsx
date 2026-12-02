@@ -10,6 +10,7 @@ import { PixelText } from '../components/ui/PixelText.js';
 import {
   BOARD_FILTERS_STORAGE_KEY,
   BOARD_REFRESH_MS,
+  BOARD_WAITING_FOLDED_STORAGE_KEY,
   BOARD_WIDTH_STORAGE_KEY,
   PROGRESS_BLOCKS,
 } from '../constants.js';
@@ -21,6 +22,7 @@ import {
   DEFAULT_BOARD_FILTERS,
   formatBaht,
   parseBoardFilters,
+  shortenPaths,
   statusCounts,
   statusLabel,
   statusTone,
@@ -185,6 +187,24 @@ export function BoardPanel() {
       : [...filters.hiddenStatuses, status];
     updateFilters({ ...filters, hiddenStatuses: hidden });
   };
+  // The "Waiting on" box folds to its header line, remembered per browser.
+  const [waitingFolded, setWaitingFolded] = useState(() => {
+    try {
+      return window.localStorage.getItem(BOARD_WAITING_FOLDED_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleWaiting = () => {
+    const next = !waitingFolded;
+    setWaitingFolded(next);
+    try {
+      window.localStorage.setItem(BOARD_WAITING_FOLDED_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // storage unavailable: the fold lasts for this page only
+    }
+  };
+
   const tasks = board ? visibleTasks(board.tasks, filters) : [];
   const hiddenCount = board ? board.tasks.length - tasks.length : 0;
 
@@ -272,18 +292,35 @@ export function BoardPanel() {
           {/* (a) What waits on the user, on top. */}
           {board.waiting.length > 0 && (
             <section className="m-8 border-2 border-status-permission px-8 py-6">
-              <h3 className="flex items-center gap-x-6 text-sm text-status-permission mb-4">
-                <span>Waiting on {who} ·</span>
-                <PixelText text={String(board.waiting.length)} />
+              <h3 className="text-sm text-status-permission">
+                <button
+                  type="button"
+                  aria-expanded={!waitingFolded}
+                  onClick={toggleWaiting}
+                  title={waitingFolded ? 'Show the list' : 'Fold the list'}
+                  className="flex items-center gap-x-6 w-full p-0 bg-transparent border-0 text-inherit cursor-pointer text-left"
+                >
+                  <span aria-hidden="true">{waitingFolded ? '▸' : '▾'}</span>
+                  <span>Waiting on {who} ·</span>
+                  <PixelText text={String(board.waiting.length)} />
+                </button>
               </h3>
-              <ul className="flex flex-col gap-3">
-                {board.waiting.map((item, i) => (
-                  <li key={i} className="text-sm">
-                    • {item.text}
-                    {item.from && <span className="text-text-muted text-xs"> — {item.from}</span>}
-                  </li>
-                ))}
-              </ul>
+              {!waitingFolded && (
+                <ul className="flex flex-col gap-3 mt-4">
+                  {board.waiting.map((item, i) => (
+                    <li
+                      key={i}
+                      className="text-sm line-clamp-2 [overflow-wrap:anywhere]"
+                      title={item.from ? `${item.text} — ${item.from}` : item.text}
+                    >
+                      • {shortenPaths(item.text)}
+                      {item.from && (
+                        <span className="text-text-muted text-xs"> — {item.from}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
 
@@ -294,21 +331,27 @@ export function BoardPanel() {
                 {board.tasks.length === 0 ? 'No tasks on the board.' : 'Every task is filtered out.'}
               </p>
             ) : (
-              <table className="w-full border-collapse text-sm">
+              // Fixed layout: Status and Progress keep their width, the text columns
+              // share the rest and wrap, so the table never runs past the panel.
+              <table className="w-full table-fixed border-collapse text-sm">
                 <thead>
                   <tr className="text-xs text-text-muted text-left">
-                    <th className="px-4 py-3 font-normal w-[22%]">Task · Owner</th>
-                    <th className="px-4 py-3 font-normal">Status</th>
+                    <th
+                      className={`px-4 py-3 font-normal ${filters.showLastNext ? 'w-[32%]' : ''}`}
+                    >
+                      Task · Owner
+                    </th>
+                    <th className="px-4 py-3 font-normal w-120">Status</th>
                     {filters.showLastNext && <th className="px-4 py-3 font-normal">Last → Next</th>}
                     {filters.showProgress && (
-                      <th className="px-4 py-3 font-normal whitespace-nowrap">Progress</th>
+                      <th className="px-4 py-3 font-normal whitespace-nowrap w-108">Progress</th>
                     )}
                   </tr>
                 </thead>
                 <tbody>
                   {tasks.map((task, i) => (
                     <tr key={i} className="border-t border-border align-top">
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-4 [overflow-wrap:anywhere]">
                         <div>{task.title}</div>
                         {task.owner && <div className="text-xs text-text-muted">{task.owner}</div>}
                       </td>
@@ -327,7 +370,7 @@ export function BoardPanel() {
                       </td>
                       {filters.showLastNext && (
                         <td
-                          className="px-4 py-4 cursor-pointer"
+                          className="px-4 py-4 cursor-pointer [overflow-wrap:anywhere]"
                           title={[task.last, task.next && `→ ${task.next}`]
                             .filter(Boolean)
                             .join('\n')}
