@@ -3,7 +3,8 @@
  * from another session opens work from that session (its name and the address a
  * reply goes to); this agent's own message back to that address closes it. A
  * message from a session this agent itself sent work to is that session's report
- * back, not new work. The office shows the open work (agentStatus.workFrom:
+ * back, not new work. A message right after this agent answered the giver is a
+ * follow-up and ends with the turn it opens. The office shows the open work (agentStatus.workFrom:
  * "from Boss", the note on the desk) for as long as it is open, across turns,
  * page loads and restarts.
  */
@@ -82,7 +83,16 @@ export function noteWorkGiven(
     if (handedAt !== undefined && at - handedAt <= REPORT_WINDOW_MS) return;
   }
   agent.workFrom ??= new Map();
-  agent.workFrom.set(from, { address, at });
+  // A message right after this agent answered the giver (a "passed", a "thanks",
+  // a fix) continues the exchange: the turn it opens ends it, reply or not, or a
+  // lead's acknowledgement would read "from Boss" for WORK_OPEN_MAX_MS.
+  const prev = agent.workFrom.get(from);
+  const followUp =
+    prev !== undefined &&
+    (prev.answered === true || prev.followUp === true) &&
+    prev.address === address &&
+    (prev.closedAt === undefined || at - prev.closedAt <= REPORT_WINDOW_MS);
+  agent.workFrom.set(from, followUp ? { address, at, followUp } : { address, at });
 }
 
 /** A message to a session this agent owes an answer closes that work; any other
@@ -128,8 +138,10 @@ export function openWork(
       if (now - open.closedAt > REPORT_WINDOW_MS) agent.workFrom.delete(giver);
       continue;
     }
-    // Answered and the turn is over: done. Or nobody answered for too long.
-    if (!agent.turnActive && ((open.answered && !stillBusy) || now - open.at > WORK_OPEN_MAX_MS)) {
+    // Answered (or a follow-up of an answered exchange) and the turn is over:
+    // done. Or nobody answered for too long.
+    const settled = (open.answered || open.followUp) && !stillBusy;
+    if (!agent.turnActive && (settled || now - open.at > WORK_OPEN_MAX_MS)) {
       open.closedAt = now;
     }
   }

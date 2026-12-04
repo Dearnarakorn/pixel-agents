@@ -52,6 +52,35 @@ describe('work handed between sessions', () => {
     expect(openWork(designer)).toEqual(['Boss']);
   });
 
+  it("a giver's follow-up to an answered exchange ends with its turn, reply or not", () => {
+    // Engineer reports "done"; Boss answers "checked, it passes"; Engineer says nothing.
+    const eng = { turnActive: true } as Pick<AgentState, 'workFrom' | 'sentTo' | 'turnActive'>;
+    noteWorkGiven(eng, prompt('Boss', BOSS), claudeProvider, 1000);
+    noteWorkAnswered(eng, reply(BOSS), claudeProvider, 2000); // "done", same turn
+    noteWorkGiven(eng, prompt('Boss', BOSS), claudeProvider, 3000); // "passed", queued
+    expect(openWork(eng, 3000)).toEqual(['Boss']); // its turn runs
+    eng.turnActive = false;
+    expect(openWork(eng, 4000)).toEqual([]); // ended without a reply: closed anyway
+    // The same after the first turn closed, as long as the exchange is recent.
+    eng.turnActive = true;
+    noteWorkGiven(eng, prompt('Boss', BOSS), claudeProvider, 5000);
+    eng.turnActive = false;
+    expect(openWork(eng, 6000)).toEqual([]);
+  });
+
+  it('first contact stays open until answered (or 30 minutes), even if the turn ends', () => {
+    const agent = { turnActive: true } as Pick<AgentState, 'workFrom' | 'sentTo' | 'turnActive'>;
+    noteWorkGiven(agent, prompt('Boss', BOSS), claudeProvider, 0);
+    agent.turnActive = false;
+    expect(openWork(agent, 1000)).toEqual(['Boss']);
+    // Unanswered work let go by the timeout makes the next message first contact again.
+    expect(openWork(agent, WORK_OPEN_MAX_MS + 1)).toEqual([]);
+    agent.turnActive = true;
+    noteWorkGiven(agent, prompt('Boss', BOSS), claudeProvider, WORK_OPEN_MAX_MS + 2);
+    agent.turnActive = false;
+    expect(openWork(agent, WORK_OPEN_MAX_MS + 3)).toEqual(['Boss']);
+  });
+
   it("ignores the user's own prompts and other tools", () => {
     const agent = {} as Pick<AgentState, 'workFrom' | 'turnActive'>;
     noteWorkGiven(agent, 'make the slide prettier', claudeProvider);

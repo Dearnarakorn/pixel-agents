@@ -34,7 +34,16 @@ export interface AgentState {
    *  session, cleared by this agent's message back to that address. */
   workFrom?: Map<
     string,
-    { address: string; at: number; answered?: boolean; closedAt?: number }
+    {
+      address: string;
+      at: number;
+      answered?: boolean;
+      closedAt?: number;
+      /** Sent after this agent answered the giver's last message ("passed",
+       *  "thanks", a fix): part of a running exchange, so it ends with the turn
+       *  it opened even when this agent doesn't write back. */
+      followUp?: boolean;
+    }
   >;
   /** Addresses this agent handed work to (its messages that answered nothing) and
    *  when: messages from them within REPORT_WINDOW_MS are reports, not new work. */
