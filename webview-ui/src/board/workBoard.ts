@@ -116,10 +116,12 @@ export function parseWorkBoard(raw: unknown): WorkBoard | null {
   for (const item of list(raw.tasks)) {
     const title = text(item.title);
     if (!title) continue;
+    const status = text(item.status) ?? 'working';
     tasks.push({
       title,
       owner: text(item.owner),
-      status: text(item.status) ?? 'working',
+      // "in_progress" is another word for "working": one status, one filter chip.
+      status: status === 'in_progress' ? 'working' : status,
       last: text(item.last),
       next: text(item.next),
       eta: text(item.eta),

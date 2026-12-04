@@ -107,7 +107,10 @@ test('status colours', () => {
 test('ideas and focus: parsed apart from the tasks', () => {
   const board = parseWorkBoard({
     today_focus: ['Area A', '', 'Area B'],
-    tasks: [{ title: 'Real task', status: 'working' }],
+    tasks: [
+      { title: 'Real task', status: 'working' },
+      { title: 'Same status, other word', status: 'in_progress' },
+    ],
     ideas: [
       {
         title: 'Try a longer window',
@@ -122,7 +125,7 @@ test('ideas and focus: parsed apart from the tasks', () => {
     ],
   })!;
   assert.deepEqual(board.focus, ['Area A', 'Area B']);
-  assert.equal(board.tasks.length, 1);
+  assert.equal(board.tasks.length, 2);
   assert.deepEqual(board.ideas, [
     {
       title: 'Try a longer window',
@@ -133,7 +136,7 @@ test('ideas and focus: parsed apart from the tasks', () => {
     },
     { title: 'Bare idea', from: undefined, note: undefined, link: undefined, since: undefined },
   ]);
-  assert.deepEqual(statusCounts(board.tasks), [{ status: 'working', count: 1 }]);
+  assert.deepEqual(statusCounts(board.tasks), [{ status: 'working', count: 2 }]);
   assert.deepEqual(parseWorkBoard({ today_focus: 'One thing' })!.focus, ['One thing']);
   assert.deepEqual(parseWorkBoard({})!.focus, []);
   assert.deepEqual(parseWorkBoard({})!.ideas, []);
