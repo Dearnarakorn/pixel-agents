@@ -265,6 +265,8 @@ export const BOARD_RIGHT_MARGIN_PX = 80;
 export const BOARD_FILTERS_STORAGE_KEY = 'pixel-agents.boardFilters';
 /** Whether the board's "Waiting on" box is folded, per browser. */
 export const BOARD_WAITING_FOLDED_STORAGE_KEY = 'pixel-agents.boardWaitingFolded';
+/** Whether the board's "Ideas" box is open, per browser (folded until opened). */
+export const BOARD_IDEAS_OPEN_STORAGE_KEY = 'pixel-agents.boardIdeasOpen';
 /** Work board: how many pixel blocks a task's progress bar is drawn with (10 % each). */
 export const PROGRESS_BLOCKS = 10;
 /** Work board panel: left edge (beside the zoom buttons, like the overview). */

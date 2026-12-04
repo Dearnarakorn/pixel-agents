@@ -9,6 +9,7 @@ import {
 import { PixelText } from '../components/ui/PixelText.js';
 import {
   BOARD_FILTERS_STORAGE_KEY,
+  BOARD_IDEAS_OPEN_STORAGE_KEY,
   BOARD_REFRESH_MS,
   BOARD_WAITING_FOLDED_STORAGE_KEY,
   BOARD_WIDTH_STORAGE_KEY,
@@ -21,6 +22,7 @@ import {
   type BoardTone,
   DEFAULT_BOARD_FILTERS,
   formatBaht,
+  ideaHref,
   parseBoardFilters,
   shortenPaths,
   statusCounts,
@@ -205,6 +207,24 @@ export function BoardPanel() {
     }
   };
 
+  // The "Ideas" box starts folded; opening it is remembered per browser.
+  const [ideasOpen, setIdeasOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(BOARD_IDEAS_OPEN_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleIdeas = () => {
+    const next = !ideasOpen;
+    setIdeasOpen(next);
+    try {
+      window.localStorage.setItem(BOARD_IDEAS_OPEN_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // storage unavailable: the fold lasts for this page only
+    }
+  };
+
   const tasks = board ? visibleTasks(board.tasks, filters) : [];
   const hiddenCount = board ? board.tasks.length - tasks.length : 0;
 
@@ -248,6 +268,18 @@ export function BoardPanel() {
           </span>
         )}
       </div>
+
+      {/* Today's focus, under the header. */}
+      {board && board.focus.length > 0 && (
+        <div className="flex items-center flex-wrap gap-x-6 gap-y-4 px-10 py-4 border-b-2 border-border text-xs">
+          <span className="text-text-muted">Focus</span>
+          {board.focus.map((f, i) => (
+            <span key={i} className="border-2 border-status-active text-status-active px-4">
+              {f}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Filters: columns on/off, statuses shown. */}
       {board && board.tasks.length > 0 && (
@@ -407,7 +439,63 @@ export function BoardPanel() {
             )}
           </section>
 
-          {/* (c) Today's timeline. */}
+          {/* (c) Ideas set aside: not tasks, so no status, progress or chip; folded by default. */}
+          {board.ideas.length > 0 && (
+            <section className="m-8 border-2 border-border px-8 py-6 text-text-muted">
+              <h3 className="text-sm">
+                <button
+                  type="button"
+                  aria-expanded={ideasOpen}
+                  onClick={toggleIdeas}
+                  title={ideasOpen ? 'Fold the list' : 'Show the list'}
+                  className="flex items-center gap-x-6 w-full p-0 bg-transparent border-0 text-inherit cursor-pointer text-left"
+                >
+                  <span aria-hidden="true">{ideasOpen ? '▾' : '▸'}</span>
+                  <span>Ideas ·</span>
+                  <PixelText text={String(board.ideas.length)} />
+                </button>
+              </h3>
+              {ideasOpen && (
+                <ul className="flex flex-col gap-4 mt-4">
+                  {board.ideas.map((idea, i) => {
+                    const href = ideaHref(idea.link);
+                    return (
+                      <li key={i} className="text-sm [overflow-wrap:anywhere]">
+                        <div className="text-text">
+                          • {idea.title}
+                          {idea.from && <span className="text-xs"> — {idea.from}</span>}
+                          {idea.since && <span className="text-xs"> (since {idea.since})</span>}
+                        </div>
+                        {idea.note && (
+                          <div className="text-xs line-clamp-2 pl-10" title={idea.note}>
+                            {idea.note}
+                          </div>
+                        )}
+                        {idea.link && (
+                          <div className="text-xs pl-10 truncate" title={idea.link}>
+                            {href ? (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-status-active underline"
+                              >
+                                {href}
+                              </a>
+                            ) : (
+                              shortenPaths(idea.link)
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {/* (d) Today's timeline. */}
           {board.timeline.length > 0 && (
             <section className="px-10 py-6 border-t-2 border-border">
               <h3 className="text-xs text-text-muted mb-4">Today</h3>

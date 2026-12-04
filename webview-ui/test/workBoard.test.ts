@@ -16,6 +16,7 @@ import {
   DEFAULT_BOARD_FILTERS,
   formatBaht,
   handleBoardMessage,
+  ideaHref,
   parseBoardFilters,
   parseWorkBoard,
   resetWorkBoardForTests,
@@ -95,8 +96,50 @@ test('status colours', () => {
   assert.equal(statusTone('done'), 'done');
   assert.equal(statusTone('review'), 'waiting');
   assert.equal(statusLabel('review'), 'In review');
+  assert.equal(statusTone('in_progress'), 'active');
+  assert.equal(statusLabel('in_progress'), 'Working');
+  assert.equal(statusTone('todo'), 'muted');
+  assert.equal(statusLabel('todo'), 'To do');
   assert.equal(statusTone('something'), 'muted');
   assert.equal(statusLabel('something'), 'something');
+});
+
+test('ideas and focus: parsed apart from the tasks', () => {
+  const board = parseWorkBoard({
+    today_focus: ['Area A', '', 'Area B'],
+    tasks: [{ title: 'Real task', status: 'working' }],
+    ideas: [
+      {
+        title: 'Try a longer window',
+        from: 'Engineer',
+        note: 'after the current run',
+        link: 'https://example.com/x',
+        since: '2026-12-04',
+      },
+      { title: 'Bare idea' },
+      { note: 'no title, dropped' },
+      'junk',
+    ],
+  })!;
+  assert.deepEqual(board.focus, ['Area A', 'Area B']);
+  assert.equal(board.tasks.length, 1);
+  assert.deepEqual(board.ideas, [
+    {
+      title: 'Try a longer window',
+      from: 'Engineer',
+      note: 'after the current run',
+      link: 'https://example.com/x',
+      since: '2026-12-04',
+    },
+    { title: 'Bare idea', from: undefined, note: undefined, link: undefined, since: undefined },
+  ]);
+  assert.deepEqual(statusCounts(board.tasks), [{ status: 'working', count: 1 }]);
+  assert.deepEqual(parseWorkBoard({ today_focus: 'One thing' })!.focus, ['One thing']);
+  assert.deepEqual(parseWorkBoard({})!.focus, []);
+  assert.deepEqual(parseWorkBoard({})!.ideas, []);
+  assert.equal(ideaHref('https://example.com/x'), 'https://example.com/x');
+  assert.equal(ideaHref('_ref/notes/plan.md'), undefined);
+  assert.equal(ideaHref('javascript:alert(1)'), undefined);
 });
 
 test('waiting items print file names, not paths; counts stay', () => {

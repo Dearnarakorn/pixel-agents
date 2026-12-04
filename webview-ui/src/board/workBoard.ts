@@ -17,6 +17,7 @@ import {
 
 export type BoardStatus =
   | 'working'
+  | 'in_progress'
   | 'aws'
   | 'review'
   | 'wait_boss'
@@ -24,6 +25,7 @@ export type BoardStatus =
   | 'wait_user'
   | 'wait_other'
   | 'blocked'
+  | 'todo'
   | 'done';
 
 export interface BoardWaitingItem {
@@ -45,6 +47,17 @@ export interface BoardTask {
   thbApproved: number | null;
 }
 
+/** An idea set aside for later: not a task, so no status, progress or filter chip. */
+export interface BoardIdea {
+  title: string;
+  from?: string;
+  note?: string;
+  /** A URL or a file path. */
+  link?: string;
+  /** When it was set aside ("2026-12-04"). */
+  since?: string;
+}
+
 export interface BoardTimelineItem {
   time?: string;
   text: string;
@@ -58,8 +71,11 @@ export interface WorkBoard {
   updatedBy?: string;
   /** Who the "waiting on" items wait for, as the board names them (default "you"). */
   user?: string;
+  /** Today's focus (`today_focus`: one string or a list), shown under the header. */
+  focus: string[];
   waiting: BoardWaitingItem[];
   tasks: BoardTask[];
+  ideas: BoardIdea[];
   timeline: BoardTimelineItem[];
 }
 
@@ -112,18 +128,34 @@ export function parseWorkBoard(raw: unknown): WorkBoard | null {
       thbApproved: amount(item.thb_approved),
     });
   }
+  const ideas: BoardIdea[] = [];
+  for (const item of list(raw.ideas)) {
+    const title = text(item.title);
+    if (!title) continue;
+    ideas.push({
+      title,
+      from: text(item.from),
+      note: text(item.note),
+      link: text(item.link),
+      since: text(item.since),
+    });
+  }
   const timeline: BoardTimelineItem[] = [];
   for (const item of list(raw.timeline)) {
     const t = text(item.text);
     if (t) timeline.push({ time: text(item.time), text: t, kind: text(item.kind) });
   }
+  const focusRaw = Array.isArray(raw.today_focus) ? raw.today_focus : [raw.today_focus];
+  const focus = focusRaw.map(text).filter((f): f is string => f !== undefined);
   return {
     date: text(raw.date),
     updated: text(raw.updated),
     updatedBy: text(raw.updated_by),
     user: text(raw.user),
+    focus,
     waiting,
     tasks,
+    ideas,
     timeline,
   };
 }
@@ -132,7 +164,7 @@ export function parseWorkBoard(raw: unknown): WorkBoard | null {
 export type BoardTone = 'active' | 'waiting' | 'blocked' | 'done' | 'muted';
 
 export function statusTone(status: string): BoardTone {
-  if (status === 'working' || status === 'aws') return 'active';
+  if (status === 'working' || status === 'in_progress' || status === 'aws') return 'active';
   if (status.startsWith('wait_') || status === 'review') return 'waiting';
   if (status === 'blocked') return 'blocked';
   if (status === 'done') return 'done';
@@ -141,6 +173,7 @@ export function statusTone(status: string): BoardTone {
 
 const STATUS_LABELS: Record<BoardStatus, string> = {
   working: 'Working',
+  in_progress: 'Working',
   aws: 'On AWS',
   review: 'In review',
   wait_boss: 'Waiting Boss',
@@ -148,6 +181,7 @@ const STATUS_LABELS: Record<BoardStatus, string> = {
   wait_user: 'Needs decision',
   wait_other: 'Waiting others',
   blocked: 'Blocked',
+  todo: 'To do',
   done: 'Done',
 };
 
@@ -166,6 +200,11 @@ export function statusLabel(status: string): string {
  */
 export function shortenPaths(text: string): string {
   return text.replace(/(?:[\w.~-]+[\\/])+([\w-]+\.[A-Za-z]\w*)/g, '$1');
+}
+
+/** An idea's link as a web address the panel may open, or undefined (a file path, or anything else). */
+export function ideaHref(link: string | undefined): string | undefined {
+  return link && /^https?:\/\//i.test(link) ? link : undefined;
 }
 
 // ── Filters (per browser) ──
