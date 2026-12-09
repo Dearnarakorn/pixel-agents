@@ -1,12 +1,20 @@
 import { type FormEvent, useState } from 'react';
 
+import { PanelResizeHandles } from '../components/PanelResizeHandles.js';
 import { Button } from '../components/ui/Button.js';
 import { PixelIcon } from '../components/ui/PixelIcon.js';
+import { useFloatingPanel } from '../components/useFloatingPanel.js';
 import {
   MEDIA_LINK_STORAGE_KEY,
+  MEDIA_PLAYER_MIN_HEIGHT_PX,
+  MEDIA_PLAYER_MIN_WIDTH_PX,
+  MEDIA_PLAYER_RECT_STORAGE_KEY,
   MEDIA_PLAYER_WIDTH_PX,
   TERMINAL_SIDEBAR_WIDTH_PX,
 } from '../constants.js';
+
+/** The player button's distance from the office's right edge: clear of the card column. */
+const BUTTON_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX + 8;
 import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
 
 function savedLink(): string {
@@ -102,25 +110,48 @@ export function MediaPlayer() {
     }
   };
 
-  const width = MEDIA_PLAYER_WIDTH_PX;
+  // Moved by its grip, resized by its edges and corner, remembered per browser.
+  // First time: top-right, just left of its button (which sits left of the card column).
+  const panel = useFloatingPanel(
+    MEDIA_PLAYER_RECT_STORAGE_KEY,
+    (office) => ({
+      x: office.w - BUTTON_RIGHT_PX - 40 - 4 - MEDIA_PLAYER_WIDTH_PX,
+      y: 8,
+      w: MEDIA_PLAYER_WIDTH_PX,
+    }),
+    { w: MEDIA_PLAYER_MIN_WIDTH_PX, h: MEDIA_PLAYER_MIN_HEIGHT_PX },
+  );
+  const rect = panel.rect;
+  // A panel the viewer made taller lets the frame fill it; else the service's own height.
+  const frameWidth = (rect?.w ?? MEDIA_PLAYER_WIDTH_PX) - 4;
+  const fillsPanel = rect?.h !== undefined;
+
   return (
-    // Left of the agent card column, which overlays the office's right edge.
-    <div
-      className="absolute top-8 z-20 flex items-start gap-4"
-      style={{ right: TERMINAL_SIDEBAR_WIDTH_PX + 8 }}
-    >
+    <>
       {/* Hidden, not unmounted: the embed keeps playing while the panel is shut. */}
       <div
+        ref={panel.ref}
         role="region"
         aria-label="Media player"
         aria-hidden={!open}
-        style={{ width }}
+        style={
+          open && rect
+            ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h }
+            : { left: -9999, top: 0, width: rect?.w ?? MEDIA_PLAYER_WIDTH_PX }
+        }
         className={
-          open
-            ? 'flex flex-col bg-bg border-2 border-border shadow-pixel text-text'
-            : 'absolute -left-[9999px] opacity-0 pointer-events-none'
+          open && rect
+            ? 'absolute z-20 flex flex-col bg-bg border-2 border-border shadow-pixel text-text'
+            : 'absolute opacity-0 pointer-events-none'
         }
       >
+        <PanelResizeHandles panel={panel} label="player" />
+        <div
+          onPointerDown={panel.startMove}
+          title="Drag to move"
+          aria-hidden="true"
+          className="h-10 shrink-0 cursor-move touch-none bg-bg-dark border-b-2 border-border"
+        />
         <form onSubmit={play} className="flex items-center gap-4 px-6 py-6">
           <input
             type="text"
@@ -171,12 +202,12 @@ export function MediaPlayer() {
             key={mediaEmbedUrl(current.link, current.autoplay)}
             src={mediaEmbedUrl(current.link, current.autoplay)}
             title={current.link.service === 'spotify' ? 'Spotify player' : 'YouTube player'}
-            width={width - 4}
-            height={mediaFrameHeight(current.link, width - 4)}
+            width={frameWidth}
+            height={fillsPanel ? undefined : mediaFrameHeight(current.link, frameWidth)}
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
-            className="block border-0"
+            className={`block border-0 ${fillsPanel ? 'flex-1 min-h-0' : ''}`}
           />
         ) : (
           <p className="px-6 pb-6 text-xs text-text-muted">
@@ -185,12 +216,14 @@ export function MediaPlayer() {
           </p>
         )}
       </div>
+      {/* The button: top-right, left of the agent card column (which overlays the office's right edge). */}
       <Button
         size="icon_lg"
         variant={open ? 'active' : 'default'}
         onClick={() => setOpen((v) => !v)}
         aria-pressed={open}
-        className="relative border-border! shadow-pixel"
+        style={{ right: BUTTON_RIGHT_PX }}
+        className="absolute top-8 z-20 border-border! shadow-pixel"
         title={open ? 'Hide the player (it keeps playing)' : 'YouTube / Spotify player'}
       >
         <PixelIcon name="next" />
@@ -201,6 +234,6 @@ export function MediaPlayer() {
           />
         )}
       </Button>
-    </div>
+    </>
   );
 }

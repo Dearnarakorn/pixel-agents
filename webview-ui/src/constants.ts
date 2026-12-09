@@ -255,6 +255,10 @@ export const BOARD_STALE_MS = 2 * 60 * 60 * 1000;
 export const BOARD_REFRESH_MS = 30_000;
 /** localStorage key for the work board panel's width, dragged from its right edge (per browser). */
 export const BOARD_WIDTH_STORAGE_KEY = 'pixel-agents.boardWidth';
+/** The board's spot and size once moved or resized (x, y, w, h), per browser. */
+export const BOARD_RECT_STORAGE_KEY = 'pixel-agents.boardRect';
+/** The shortest the board can be dragged (header + a few rows). */
+export const BOARD_MIN_HEIGHT_PX = 160;
 /** Work board panel: its width until dragged, as a share of the window's width. */
 export const BOARD_DEFAULT_WIDTH_SHARE = 0.48;
 /** Work board panel: narrowest it can be dragged to. */
@@ -274,8 +278,12 @@ export const YOUTUBE_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 export const SPOTIFY_EMBED_ORIGIN = 'https://open.spotify.com';
 /** The last link the viewer played, per browser. */
 export const MEDIA_LINK_STORAGE_KEY = 'pixel-agents.mediaLink';
-/** The player's width in CSS px. */
-export const MEDIA_PLAYER_WIDTH_PX = 320;
+/** The player's first width in CSS px: wide enough for YouTube's own volume slider. */
+export const MEDIA_PLAYER_WIDTH_PX = 480;
+export const MEDIA_PLAYER_MIN_WIDTH_PX = 240;
+export const MEDIA_PLAYER_MIN_HEIGHT_PX = 120;
+/** The player's spot and size once moved or resized (x, y, w, h), per browser. */
+export const MEDIA_PLAYER_RECT_STORAGE_KEY = 'pixel-agents.mediaPlayerRect';
 /** Work board: how many pixel blocks a task's progress bar is drawn with (10 % each). */
 export const PROGRESS_BLOCKS = 10;
 /** Work board panel: left edge (beside the zoom buttons, like the overview). */

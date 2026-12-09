@@ -1,20 +1,30 @@
-import {
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 
+import { PanelResizeHandles } from '../components/PanelResizeHandles.js';
 import { PixelText } from '../components/ui/PixelText.js';
+import { useFloatingPanel } from '../components/useFloatingPanel.js';
 import {
   BOARD_FILTERS_STORAGE_KEY,
   BOARD_IDEAS_OPEN_STORAGE_KEY,
+  BOARD_LEFT_PX,
+  BOARD_MIN_HEIGHT_PX,
+  BOARD_MIN_WIDTH_PX,
+  BOARD_RECT_STORAGE_KEY,
   BOARD_REFRESH_MS,
   BOARD_WAITING_FOLDED_STORAGE_KEY,
   BOARD_WIDTH_STORAGE_KEY,
   PROGRESS_BLOCKS,
 } from '../constants.js';
+
+/** The width saved before the board could move (v0.2.7 and older), as its first width. */
+function oldSavedWidth(): number | null {
+  try {
+    const saved = Number(window.localStorage.getItem(BOARD_WIDTH_STORAGE_KEY));
+    return Number.isFinite(saved) && saved > 0 ? saved : null;
+  } catch {
+    return null;
+  }
+}
 import {
   type BoardFilters,
   boardIsStale,
@@ -122,47 +132,13 @@ export function BoardPanel() {
   const clock = board ? updatedClock(board.updated) : undefined;
   const who = board?.user ?? 'you';
 
-  // Width: dragged from the right edge and remembered per browser; else a share of the window.
-  const [dragged, setDragged] = useState<number | null>(() => {
-    try {
-      const saved = Number(window.localStorage.getItem(BOARD_WIDTH_STORAGE_KEY));
-      return Number.isFinite(saved) && saved > 0 ? saved : null;
-    } catch {
-      return null;
-    }
-  });
-  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const onResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  const width = boardPanelWidth(windowWidth, dragged);
-  const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const handle = e.currentTarget;
-    handle.setPointerCapture(e.pointerId);
-    const startX = e.clientX;
-    const startWidth = width;
-    let last = startWidth;
-    const move = (ev: PointerEvent) => {
-      last = boardPanelWidth(window.innerWidth, startWidth + ev.clientX - startX);
-      setDragged(last);
-    };
-    const up = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', up);
-      handle.removeEventListener('pointercancel', up);
-      try {
-        window.localStorage.setItem(BOARD_WIDTH_STORAGE_KEY, String(last));
-      } catch {
-        // storage unavailable: the width lasts for this page only
-      }
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up);
-    handle.addEventListener('pointercancel', up);
-  };
+  // Moved by its header, resized by its edges and corner, remembered per browser.
+  // First time: beside the zoom buttons, as wide as an older saved width or a share of the window.
+  const panel = useFloatingPanel(
+    BOARD_RECT_STORAGE_KEY,
+    () => ({ x: BOARD_LEFT_PX, y: 8, w: boardPanelWidth(window.innerWidth, oldSavedWidth()) }),
+    { w: BOARD_MIN_WIDTH_PX, h: BOARD_MIN_HEIGHT_PX },
+  );
 
   // A long last/next cell shows two lines; hover shows it all, a tap opens it in place.
   const [openRow, setOpenRow] = useState<number | null>(null);
@@ -230,28 +206,28 @@ export function BoardPanel() {
 
   return (
     <div
+      ref={panel.ref}
       role="region"
       aria-label="Today's work board"
-      style={{ width }}
-      className="absolute top-8 left-64 z-20 max-h-[80vh] flex flex-col bg-bg border-2 border-border shadow-pixel text-text"
+      style={
+        panel.rect
+          ? {
+              left: panel.rect.x,
+              top: panel.rect.y,
+              width: panel.rect.w,
+              height: panel.rect.h,
+              maxHeight: panel.rect.h === undefined ? '80vh' : undefined,
+            }
+          : { left: BOARD_LEFT_PX, top: 8, visibility: 'hidden' }
+      }
+      className="absolute z-20 flex flex-col bg-bg border-2 border-border shadow-pixel text-text"
     >
+      <PanelResizeHandles panel={panel} label="work board" />
       <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Drag to resize the work board"
-        title="Drag to resize"
-        onPointerDown={startResize}
-        onDoubleClick={() => {
-          setDragged(null);
-          try {
-            window.localStorage.removeItem(BOARD_WIDTH_STORAGE_KEY);
-          } catch {
-            // storage unavailable
-          }
-        }}
-        className="absolute top-0 -right-6 w-10 h-full z-10 cursor-ew-resize touch-none"
-      />
-      <div className="flex items-center gap-8 px-10 py-6 border-b-2 border-border">
+        onPointerDown={panel.startMove}
+        title="Drag to move"
+        className="flex items-center gap-8 px-10 py-6 border-b-2 border-border cursor-move select-none touch-none"
+      >
         <span className="flex-1 text-sm">
           Today's board{board?.date ? ` · ${board.date}` : ''}
         </span>
@@ -320,7 +296,7 @@ export function BoardPanel() {
           {board === null ? 'No board yet.' : 'Loading the board…'}
         </p>
       ) : (
-        <div className={`overflow-y-auto ${stale ? 'opacity-60' : ''}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto ${stale ? 'opacity-60' : ''}`}>
           {/* (a) What waits on the user, on top. */}
           {board.waiting.length > 0 && (
             <section className="m-8 border-2 border-status-permission px-8 py-6">
