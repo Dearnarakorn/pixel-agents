@@ -267,6 +267,15 @@ export const BOARD_FILTERS_STORAGE_KEY = 'pixel-agents.boardFilters';
 export const BOARD_WAITING_FOLDED_STORAGE_KEY = 'pixel-agents.boardWaitingFolded';
 /** Whether the board's "Ideas" box is open, per browser (folded until opened). */
 export const BOARD_IDEAS_OPEN_STORAGE_KEY = 'pixel-agents.boardIdeasOpen';
+
+// ── Media mini player: YouTube / Spotify links (standalone browser only) ──
+/** YouTube's privacy-enhanced embed host: no cookies until the viewer plays. */
+export const YOUTUBE_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
+export const SPOTIFY_EMBED_ORIGIN = 'https://open.spotify.com';
+/** The last link the viewer played, per browser. */
+export const MEDIA_LINK_STORAGE_KEY = 'pixel-agents.mediaLink';
+/** The player's width in CSS px. */
+export const MEDIA_PLAYER_WIDTH_PX = 320;
 /** Work board: how many pixel blocks a task's progress bar is drawn with (10 % each). */
 export const PROGRESS_BLOCKS = 10;
 /** Work board panel: left edge (beside the zoom buttons, like the overview). */

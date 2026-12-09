@@ -47,6 +47,7 @@ import { MobileMenu, MobileMenuButton } from './mobile/MobileMenu.js';
 import { MobileShell } from './mobile/MobileShell.js';
 import { useMobileMenu } from './mobile/useMobileMenu.js';
 import { useMobileShell } from './mobile/useMobileShell.js';
+import { MediaPlayer } from './media/MediaPlayer.js';
 import { MusicPlayer } from './music/MusicPlayer.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
 import { ToolOverlay } from './office/components/ToolOverlay.js';
@@ -664,6 +665,9 @@ function App() {
 
           {/* Today's work board (~/.pixel-agents/board.json), in the overview's spot. */}
           {!isMobile && boardOpen && board !== undefined && <BoardPanel />}
+
+          {/* YouTube / Spotify mini player, top-right (a browser can load other sites; VS Code's webview can't). */}
+          {isBrowserRuntime && !isMobile && <MediaPlayer />}
 
           {/* The boss's view of every agent, beside the zoom buttons. */}
           {!isMobile && overviewOpen && (
