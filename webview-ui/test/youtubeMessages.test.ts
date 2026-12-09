@@ -12,10 +12,10 @@ import { test } from 'vitest';
 import {
   isYouTubeSounding,
   readYouTubeMessage,
+  youTubeCommand,
   YT_BUFFERING,
   YT_ENDED,
   YT_PLAYING,
-  youTubeCommand,
 } from '../src/media/youtubeMessages.js';
 
 test('the embed reports state, title, volume and time', () => {
