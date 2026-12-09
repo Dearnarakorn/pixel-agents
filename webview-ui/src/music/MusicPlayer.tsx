@@ -12,6 +12,7 @@ import {
   MUSIC_VISUALIZER_HEIGHT_PX,
 } from '../constants.js';
 import { useDismiss } from '../hooks/useDismiss.js';
+import { useYouTube, youtubeBridge } from '../media/youtubeBridge.js';
 import { findTouch } from '../touch/touchPrimitives.js';
 import { MOODS } from './moods.js';
 import { officeRadio } from './musicEngine.js';
@@ -142,6 +143,10 @@ const FRAME = {
  */
 export function MusicPlayer({ mobile }: { mobile: boolean }) {
   const radio = useOfficeRadio();
+  // A YouTube video from the media player that played last takes over the
+  // bar: its title, play/pause, volume and progress (youtubeBridge).
+  const yt = useYouTube();
+  const ytMode = yt.attached && yt.inBar;
   const [open, setOpen] = useState(false);
   // Phone only: whether the player is out (it starts tucked away each load).
   const [shown, setShown] = useState(false);
@@ -191,26 +196,72 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
         className="pixel-panel relative flex items-center gap-6 px-6 py-4 pointer-events-auto"
         style={mobile ? undefined : { width: fit.width }}
       >
-        <Button
-          size="icon_lg"
-          variant={radio.playing ? 'active' : 'default'}
-          className="w-32! h-32! shrink-0"
-          onClick={() => void officeRadio.toggle()}
-          aria-label={radio.playing ? 'Pause music' : 'Play music'}
-          title={radio.playing ? 'Pause music' : 'Play music'}
-        >
-          <PixelIcon name={radio.playing ? 'pause' : 'next'} />
-        </Button>
-        <Button
-          size="icon_lg"
-          className="w-32! h-32! shrink-0"
-          onClick={() => officeRadio.skip()}
-          aria-label="Next tune"
-          title="Next tune"
-        >
-          <PixelIcon name="skip" />
-        </Button>
-        {fit.title && (
+        {ytMode ? (
+          <>
+            <Button
+              size="icon_lg"
+              variant={yt.playing ? 'active' : 'default'}
+              className="w-32! h-32! shrink-0"
+              onClick={() => youtubeBridge.toggle()}
+              aria-label={yt.playing ? 'Pause the YouTube video' : 'Play the YouTube video'}
+              title={yt.playing ? 'Pause YouTube' : 'Play YouTube'}
+            >
+              <PixelIcon name={yt.playing ? 'pause' : 'next'} />
+            </Button>
+            {yt.playlist && (
+              <Button
+                size="icon_lg"
+                className="w-32! h-32! shrink-0"
+                onClick={() => youtubeBridge.next()}
+                aria-label="Next video"
+                title="Next video"
+              >
+                <PixelIcon name="skip" />
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            <Button
+              size="icon_lg"
+              variant={radio.playing ? 'active' : 'default'}
+              className="w-32! h-32! shrink-0"
+              onClick={() => void officeRadio.toggle()}
+              aria-label={radio.playing ? 'Pause music' : 'Play music'}
+              title={radio.playing ? 'Pause music' : 'Play music'}
+            >
+              <PixelIcon name={radio.playing ? 'pause' : 'next'} />
+            </Button>
+            <Button
+              size="icon_lg"
+              className="w-32! h-32! shrink-0"
+              onClick={() => officeRadio.skip()}
+              aria-label="Next tune"
+              title="Next tune"
+            >
+              <PixelIcon name="skip" />
+            </Button>
+          </>
+        )}
+        {ytMode && fit.title && (
+          <div className="flex-1 min-w-0 flex flex-col gap-2 leading-none ml-2">
+            <span className="text-xs text-text truncate" title={yt.title || 'YouTube'}>
+              {yt.title || 'YouTube'}
+            </span>
+            <span className="flex items-center gap-6 text-2xs text-text-muted whitespace-nowrap">
+              <span>YouTube</span>
+              <button
+                type="button"
+                onClick={() => youtubeBridge.switchToRadio()}
+                title="Pause the video and play the office radio"
+                className="underline text-accent-bright bg-transparent border-0 p-0 cursor-pointer"
+              >
+                Play radio
+              </button>
+            </span>
+          </div>
+        )}
+        {!ytMode && fit.title && (
           <div className="flex-1 min-w-0 flex flex-col gap-2 leading-none ml-2">
             <span className="text-xs text-text truncate" title={song.name}>
               {song.name}
@@ -220,8 +271,17 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
             </span>
           </div>
         )}
-        {fit.visualizer && <Visualizer playing={radio.playing} />}
-        <VolumeControl volume={radio.volume} />
+        {/* The visualizer hears only the radio (the video's sound is YouTube's own). */}
+        {fit.visualizer && !ytMode && <Visualizer playing={radio.playing} />}
+        {ytMode ? (
+          <VolumeControl
+            volume={yt.muted ? 0 : yt.volume}
+            onSet={(v) => youtubeBridge.setVolume(v)}
+            onToggleMute={() => youtubeBridge.toggleMute()}
+          />
+        ) : (
+          <VolumeControl volume={radio.volume} />
+        )}
         <Button
           size="icon_lg"
           variant="ghost"
@@ -235,7 +295,10 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
         </Button>
         {/* The tune's progress, along the panel's foot. */}
         <div className="absolute left-0 right-0 bottom-0 h-2 bg-bg-dark" aria-hidden="true">
-          <div className="h-full bg-accent" style={{ width: `${radio.progress * 100}%` }} />
+          <div
+            className="h-full bg-accent"
+            style={{ width: `${(ytMode ? yt.progress : radio.progress) * 100}%` }}
+          />
         </div>
       </div>
     </>

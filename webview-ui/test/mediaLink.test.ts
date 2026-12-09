@@ -65,6 +65,10 @@ test('embed addresses and frame heights', () => {
     `${YOUTUBE_EMBED_ORIGIN}/embed/${VID}?start=90&rel=0&autoplay=1`,
   );
   assert.equal(mediaEmbedUrl(video, false), `${YOUTUBE_EMBED_ORIGIN}/embed/${VID}?start=90&rel=0`);
+  assert.equal(
+    mediaEmbedUrl(video, false, 'http://localhost:3100'),
+    `${YOUTUBE_EMBED_ORIGIN}/embed/${VID}?start=90&rel=0&enablejsapi=1&origin=http%3A%2F%2Flocalhost%3A3100`,
+  );
   const list = parseMediaLink(`https://www.youtube.com/playlist?list=${LIST}`)!;
   assert.equal(
     mediaEmbedUrl(list, false),

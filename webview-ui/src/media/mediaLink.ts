@@ -107,8 +107,12 @@ export function parseMediaLink(text: string): MediaLink | null {
   return null;
 }
 
-/** The embed address that plays a link (`autoplay` when the viewer just asked for it). */
-export function mediaEmbedUrl(link: MediaLink, autoplay: boolean): string {
+/**
+ * The embed address that plays a link (`autoplay` when the viewer just asked
+ * for it). `apiOrigin` (this page's origin) turns on YouTube's postMessage
+ * API, so the office radio's bar can show and steer the video.
+ */
+export function mediaEmbedUrl(link: MediaLink, autoplay: boolean, apiOrigin?: string): string {
   if (link.service === 'spotify') {
     return `${SPOTIFY_EMBED_ORIGIN}/embed/${link.kind}/${link.id}?theme=0`;
   }
@@ -117,6 +121,10 @@ export function mediaEmbedUrl(link: MediaLink, autoplay: boolean): string {
   if (link.start) params.set('start', String(link.start));
   params.set('rel', '0');
   if (autoplay) params.set('autoplay', '1');
+  if (apiOrigin) {
+    params.set('enablejsapi', '1');
+    params.set('origin', apiOrigin);
+  }
   const path = link.videoId ?? 'videoseries';
   return `${YOUTUBE_EMBED_ORIGIN}/embed/${path}?${params.toString()}`;
 }

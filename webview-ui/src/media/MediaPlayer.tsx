@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 
 import { PanelResizeHandles } from '../components/PanelResizeHandles.js';
 import { Button } from '../components/ui/Button.js';
@@ -13,6 +13,7 @@ import {
   TERMINAL_SIDEBAR_WIDTH_PX,
 } from '../constants.js';
 import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
+import { youtubeBridge } from './youtubeBridge.js';
 
 /** The player button's distance from the office's right edge: clear of the card column. */
 const BUTTON_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX + 8;
@@ -125,6 +126,12 @@ export function MediaPlayer() {
   // A panel the viewer made taller lets the frame fill it; else the service's own height.
   const frameWidth = (rect?.w ?? MEDIA_PLAYER_WIDTH_PX) - 4;
   const fillsPanel = rect?.h !== undefined;
+  // YouTube's postMessage API on, for the radio bar (youtubeBridge).
+  const embedUrl = current
+    ? mediaEmbedUrl(current.link, current.autoplay, window.location.origin)
+    : '';
+  // The embed gone (stopped, another link): the radio bar lets go of it.
+  useEffect(() => () => youtubeBridge.detach(null), [embedUrl]);
 
   return (
     <>
@@ -200,8 +207,13 @@ export function MediaPlayer() {
         )}
         {current ? (
           <iframe
-            key={mediaEmbedUrl(current.link, current.autoplay)}
-            src={mediaEmbedUrl(current.link, current.autoplay)}
+            key={embedUrl}
+            src={embedUrl}
+            onLoad={(e) => {
+              if (current.link.service === 'youtube') {
+                youtubeBridge.attach(e.currentTarget, current.link.listId !== undefined);
+              }
+            }}
             title={current.link.service === 'spotify' ? 'Spotify player' : 'YouTube player'}
             width={frameWidth}
             height={fillsPanel ? undefined : mediaFrameHeight(current.link, frameWidth)}

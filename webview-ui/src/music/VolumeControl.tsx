@@ -8,8 +8,17 @@ import { useDismiss } from '../hooks/useDismiss.js';
 import { officeRadio } from './musicEngine.js';
 
 /** The speaker button: a press mutes; hovering (or a tap, on touch) shows a
- *  vertical volume slider above it. */
-export function VolumeControl({ volume }: { volume: number }) {
+ *  vertical volume slider above it. The radio's by default; `onSet` and
+ *  `onToggleMute` steer another source (the YouTube video in the bar). */
+export function VolumeControl({
+  volume,
+  onSet = (v) => officeRadio.setVolume(v),
+  onToggleMute = () => officeRadio.toggleMute(),
+}: {
+  volume: number;
+  onSet?: (v: number) => void;
+  onToggleMute?: () => void;
+}) {
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -21,7 +30,7 @@ export function VolumeControl({ volume }: { volume: number }) {
   const setFromY = (clientY: number) => {
     const r = trackRef.current?.getBoundingClientRect();
     if (!r) return;
-    officeRadio.setVolume(Math.min(1, Math.max(0, (r.bottom - clientY) / r.height)));
+    onSet(Math.min(1, Math.max(0, (r.bottom - clientY) / r.height)));
   };
 
   return (
@@ -58,7 +67,7 @@ export function VolumeControl({ volume }: { volume: number }) {
                 const step = e.key === 'ArrowUp' ? 0.05 : e.key === 'ArrowDown' ? -0.05 : 0;
                 if (!step) return;
                 e.preventDefault();
-                officeRadio.setVolume(volume + step);
+                onSet(Math.min(1, Math.max(0, volume + step)));
               }}
             >
               <div
@@ -83,7 +92,7 @@ export function VolumeControl({ volume }: { volume: number }) {
         onClick={() => {
           // Touch has no hover: a tap shows the slider instead of muting.
           if (lastPointer.current === 'touch') setPinned((v) => !v);
-          else officeRadio.toggleMute();
+          else onToggleMute();
         }}
         aria-label={volume > 0 ? 'Mute music' : 'Unmute music'}
         title={volume > 0 ? 'Mute' : 'Unmute'}
