@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 
+import { TERMINAL_SIDEBAR_WIDTH_PX } from '../constants.js';
 import {
   clampPanelRect,
   draggedRect,
@@ -15,6 +16,9 @@ import {
   parsePanelRect,
   type ResizeAxes,
 } from './floatingPanel.js';
+
+/** The agent card column is drawn over the office's right edge: a panel's grab strip stays left of it. */
+const COVERED_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX;
 
 /** Presses on these never start a move: they are the panel's own controls. */
 const CONTROLS = 'button, input, textarea, select, a, [role="separator"]';
@@ -69,7 +73,9 @@ export function useFloatingPanel(
     return () => observer.disconnect();
   }, []);
 
-  const rect = office ? clampPanelRect(saved ?? defaults(office), office, min) : null;
+  const rect = office
+    ? clampPanelRect(saved ?? defaults(office), office, min, COVERED_RIGHT_PX)
+    : null;
 
   const store = useCallback(
     (next: PanelRect | null) => {
@@ -99,6 +105,7 @@ export function useFloatingPanel(
         draggedRect(start, ev.clientX - startX, ev.clientY - startY, axes, startHeight),
         bounds,
         min,
+        COVERED_RIGHT_PX,
       );
       setSaved(last);
     };

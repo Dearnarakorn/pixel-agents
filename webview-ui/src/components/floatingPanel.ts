@@ -19,13 +19,22 @@ export interface PanelSize {
 /** How much of a panel must stay inside the office, so its header can be grabbed again. */
 export const PANEL_KEEP_VISIBLE_PX = 48;
 
-/** A rect kept to its minimum size, no bigger than the office, and grabbable. */
-export function clampPanelRect(rect: PanelRect, bounds: PanelSize, min: PanelSize): PanelRect {
+/**
+ * A rect kept to its minimum size, no bigger than the office, and grabbable.
+ * `coveredRight` = how much of the office's right edge something drawn over it
+ * hides (the agent card column): the grabbable part stays left of it.
+ */
+export function clampPanelRect(
+  rect: PanelRect,
+  bounds: PanelSize,
+  min: PanelSize,
+  coveredRight = 0,
+): PanelRect {
   const w = Math.round(Math.max(min.w, Math.min(rect.w, bounds.w)));
   const h =
     rect.h === undefined ? undefined : Math.round(Math.max(min.h, Math.min(rect.h, bounds.h)));
   const keep = Math.min(PANEL_KEEP_VISIBLE_PX, w);
-  const x = Math.round(Math.max(keep - w, Math.min(rect.x, bounds.w - keep)));
+  const x = Math.round(Math.max(keep - w, Math.min(rect.x, bounds.w - coveredRight - keep)));
   const y = Math.round(Math.max(0, Math.min(rect.y, bounds.h - PANEL_KEEP_VISIBLE_PX)));
   return h === undefined ? { x, y, w } : { x, y, w, h };
 }

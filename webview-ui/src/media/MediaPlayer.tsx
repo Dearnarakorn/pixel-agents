@@ -12,10 +12,10 @@ import {
   MEDIA_PLAYER_WIDTH_PX,
   TERMINAL_SIDEBAR_WIDTH_PX,
 } from '../constants.js';
+import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
 
 /** The player button's distance from the office's right edge: clear of the card column. */
 const BUTTON_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX + 8;
-import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
 
 function savedLink(): string {
   try {
@@ -128,12 +128,13 @@ export function MediaPlayer() {
 
   return (
     <>
-      {/* Hidden, not unmounted: the embed keeps playing while the panel is shut. */}
+      {/* Hidden, not unmounted: the embed keeps playing while the panel is shut.
+          inert while hidden: Tab must not land in a field nobody can see. */}
       <div
         ref={panel.ref}
         role="region"
         aria-label="Media player"
-        aria-hidden={!open}
+        inert={!open}
         style={
           open && rect
             ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h }

@@ -62,6 +62,16 @@ test('the panel stays grabbable inside the office and within its sizes', () => {
   });
 });
 
+test('a panel dragged right stays grabbable left of a column drawn over the edge', () => {
+  assert.deepEqual(clampPanelRect({ x: 5000, y: 0, w: 300 }, OFFICE, MIN, 72), {
+    x: OFFICE.w - 72 - PANEL_KEEP_VISIBLE_PX,
+    y: 0,
+    w: 300,
+  });
+  // Width may still reach under the column.
+  assert.equal(clampPanelRect({ x: 0, y: 0, w: 5000 }, OFFICE, MIN, 72).w, OFFICE.w);
+});
+
 test('a saved rect reads back; anything else is ignored', () => {
   assert.deepEqual(parsePanelRect('{"x":1,"y":2,"w":300,"h":200}'), { x: 1, y: 2, w: 300, h: 200 });
   assert.deepEqual(parsePanelRect('{"x":1,"y":2,"w":300}'), { x: 1, y: 2, w: 300 });
