@@ -17,8 +17,12 @@ import {
   type ResizeAxes,
 } from './floatingPanel.js';
 
-/** The agent card column is drawn over the office's right edge: a panel's grab strip stays left of it. */
-const COVERED_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX;
+/**
+ * What is drawn over the office's right edge: the agent card column, and
+ * beside it the media player's 40 px button (8 px clear of the column). A
+ * panel's grab strip stays left of both.
+ */
+const COVERED_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX + 8 + 40;
 
 /** Presses on these never start a move: they are the panel's own controls. */
 const CONTROLS = 'button, input, textarea, select, a, [role="separator"]';
