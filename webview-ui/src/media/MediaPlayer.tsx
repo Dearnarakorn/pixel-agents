@@ -2,8 +2,12 @@ import { type FormEvent, useState } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import { PixelIcon } from '../components/ui/PixelIcon.js';
-import { MEDIA_LINK_STORAGE_KEY, MEDIA_PLAYER_WIDTH_PX } from '../constants.js';
-import { type MediaLink, mediaEmbedUrl, mediaFrameHeight, parseMediaLink } from './mediaLink.js';
+import {
+  MEDIA_LINK_STORAGE_KEY,
+  MEDIA_PLAYER_WIDTH_PX,
+  TERMINAL_SIDEBAR_WIDTH_PX,
+} from '../constants.js';
+import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
 
 function savedLink(): string {
   try {
@@ -11,6 +15,19 @@ function savedLink(): string {
   } catch {
     return '';
   }
+}
+
+/** YouTube's embed refuses pages served from a bare loopback IP; `localhost` plays. */
+function onLoopbackIp(): boolean {
+  const host = window.location.hostname;
+  return host === '127.0.0.1' || host === '[::1]';
+}
+
+/** The same office (path, query and token unchanged) under `localhost`. */
+function reopenAtLocalhost(): void {
+  const url = new URL(window.location.href);
+  url.hostname = 'localhost';
+  window.location.replace(url.toString());
 }
 
 /**
@@ -57,7 +74,11 @@ export function MediaPlayer() {
 
   const width = MEDIA_PLAYER_WIDTH_PX;
   return (
-    <div className="absolute top-8 right-8 z-20 flex items-start gap-4">
+    // Left of the agent card column, which overlays the office's right edge.
+    <div
+      className="absolute top-8 z-20 flex items-start gap-4"
+      style={{ right: TERMINAL_SIDEBAR_WIDTH_PX + 8 }}
+    >
       {/* Hidden, not unmounted: the embed keeps playing while the panel is shut. */}
       <div
         role="region"
@@ -101,6 +122,18 @@ export function MediaPlayer() {
         {error && (
           <p className="px-6 pb-6 text-xs text-status-error">
             Not a YouTube or Spotify link (video, playlist, track, album…).
+          </p>
+        )}
+        {current?.link.service === 'youtube' && onLoopbackIp() && (
+          <p className="px-6 pb-6 text-xs text-text-muted">
+            YouTube refuses to play on a page opened at {window.location.hostname}.{' '}
+            <button
+              type="button"
+              onClick={reopenAtLocalhost}
+              className="underline text-accent-bright bg-transparent border-0 p-0 cursor-pointer"
+            >
+              Open this office at localhost
+            </button>
           </p>
         )}
         {current ? (
