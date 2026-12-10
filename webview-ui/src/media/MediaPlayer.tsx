@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button.js';
 import { PixelIcon } from '../components/ui/PixelIcon.js';
 import { useFloatingPanel } from '../components/useFloatingPanel.js';
 import {
+  MEDIA_HISTORY_STORAGE_KEY,
   MEDIA_LINK_STORAGE_KEY,
   MEDIA_PLAYER_MIN_HEIGHT_PX,
   MEDIA_PLAYER_MIN_WIDTH_PX,
@@ -12,8 +13,16 @@ import {
   MEDIA_PLAYER_WIDTH_PX,
   TERMINAL_SIDEBAR_WIDTH_PX,
 } from '../constants.js';
+import {
+  addToHistory,
+  historyKind,
+  type MediaHistoryEntry,
+  parseHistory,
+  removeFromHistory,
+  withHistoryTitle,
+} from './mediaHistory.js';
 import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
-import { youtubeBridge } from './youtubeBridge.js';
+import { useYouTube, youtubeBridge } from './youtubeBridge.js';
 
 /** The player button's distance from the office's right edge: clear of the card column. */
 const BUTTON_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX + 8;
@@ -23,6 +32,22 @@ function savedLink(): string {
     return window.localStorage.getItem(MEDIA_LINK_STORAGE_KEY) ?? '';
   } catch {
     return '';
+  }
+}
+
+function savedHistory(): MediaHistoryEntry[] {
+  try {
+    return parseHistory(window.localStorage.getItem(MEDIA_HISTORY_STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
+
+function storeHistory(list: MediaHistoryEntry[]): void {
+  try {
+    window.localStorage.setItem(MEDIA_HISTORY_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // storage unavailable: the list lasts for this page only
   }
 }
 
@@ -85,22 +110,54 @@ export function MediaPlayer() {
     return link ? { link, autoplay: false } : null;
   });
   const [error, setError] = useState(false);
+  // Recent links (newest first), and whether their list is showing.
+  // The link restored from last time counts as the latest (lists from before
+  // the history existed start with it).
+  const [history, setHistory] = useState(() => addToHistory(savedHistory(), savedLink()));
+  const [showHistory, setShowHistory] = useState(false);
+  const updateHistory = (change: (list: MediaHistoryEntry[]) => MediaHistoryEntry[]) => {
+    setHistory((list) => {
+      const next = change(list);
+      storeHistory(next);
+      return next;
+    });
+  };
 
-  const play = (e: FormEvent) => {
-    e.preventDefault();
-    const link = parseMediaLink(draft);
+  const playText = (text: string) => {
+    const link = parseMediaLink(text);
     if (!link) {
       setError(true);
       return;
     }
     setError(false);
+    setShowHistory(false);
     setCurrent({ link, autoplay: true });
+    updateHistory((list) => addToHistory(list, text));
     try {
-      window.localStorage.setItem(MEDIA_LINK_STORAGE_KEY, draft.trim());
+      window.localStorage.setItem(MEDIA_LINK_STORAGE_KEY, text.trim());
     } catch {
       // storage unavailable: the link lasts for this page only
     }
   };
+
+  const play = (e: FormEvent) => {
+    e.preventDefault();
+    playText(draft);
+  };
+
+  // A YouTube video's title names its history entry: taken when the title
+  // changes (a new embed starts from none), for the link that is playing (the
+  // stored last link; × clears it).
+  const yt = useYouTube();
+  useEffect(() => {
+    const text = savedLink();
+    if (!yt.title || !text) return;
+    setHistory((list) => {
+      const next = withHistoryTitle(list, text, yt.title);
+      if (next.some((e, i) => e !== list[i])) storeHistory(next);
+      return next;
+    });
+  }, [yt.title]);
 
   const stop = () => {
     setCurrent(null);
@@ -186,6 +243,18 @@ export function MediaPlayer() {
           <Button type="submit" size="icon_lg" title="Play this link" className="shadow-pixel">
             <PixelIcon name="next" />
           </Button>
+          <Button
+            type="button"
+            size="icon_lg"
+            variant={showHistory ? 'active' : 'default'}
+            title="Recent links"
+            aria-label="Recent links"
+            aria-pressed={showHistory}
+            onClick={() => setShowHistory((v) => !v)}
+            className="shadow-pixel"
+          >
+            <PixelIcon name="history" />
+          </Button>
           {current && (
             <Button
               type="button"
@@ -198,6 +267,46 @@ export function MediaPlayer() {
             </Button>
           )}
         </form>
+        {showHistory && (
+          <ul
+            aria-label="Recent links"
+            className="mx-6 mb-6 max-h-[220px] overflow-y-auto border-2 border-border bg-bg-dark"
+          >
+            {history.length === 0 && (
+              <li className="px-6 py-4 text-xs text-text-muted">No recent links yet.</li>
+            )}
+            {history.map((entry) => (
+              <li
+                key={entry.link}
+                className="flex items-center gap-4 border-b-2 border-border last:border-b-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(entry.link);
+                    playText(entry.link);
+                  }}
+                  title={entry.link}
+                  className="flex-1 min-w-0 flex flex-col gap-2 px-6 py-4 text-left bg-transparent border-0 cursor-pointer text-text hover:bg-bg"
+                >
+                  <span className="text-xs truncate">{entry.title ?? entry.link}</span>
+                  <span className="text-2xs text-text-muted">{historyKind(entry)}</span>
+                </button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  title="Remove from recent links"
+                  aria-label={`Remove ${entry.title ?? entry.link} from recent links`}
+                  onClick={() => updateHistory((list) => removeFromHistory(list, entry.link))}
+                  className="mr-4"
+                >
+                  <PixelIcon name="close" scale={1} />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
         {error && (
           <p className="px-6 pb-6 text-xs text-status-error">
             Not a YouTube or Spotify link (video, playlist, track, album…).

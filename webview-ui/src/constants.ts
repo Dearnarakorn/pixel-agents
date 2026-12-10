@@ -278,6 +278,9 @@ export const YOUTUBE_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 export const SPOTIFY_EMBED_ORIGIN = 'https://open.spotify.com';
 /** The last link the viewer played, per browser. */
 export const MEDIA_LINK_STORAGE_KEY = 'pixel-agents.mediaLink';
+/** The media player's recent links (per browser), newest first. */
+export const MEDIA_HISTORY_STORAGE_KEY = 'pixel-agents.mediaHistory';
+export const MEDIA_HISTORY_MAX = 10;
 /** The player's first width in CSS px: wide enough for YouTube's own volume slider. */
 export const MEDIA_PLAYER_WIDTH_PX = 480;
 export const MEDIA_PLAYER_MIN_WIDTH_PX = 240;
