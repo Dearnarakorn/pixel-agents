@@ -102,6 +102,10 @@ export interface ClientMessageContext {
    * it gets the safe answer.
    */
   privileged?: boolean;
+  /** Whether this client may SEE the operator's work (the board, titles, who
+   *  handed work to whom): privileged, or connected under one of the server's
+   *  own Host names (a DNS-rebound page never is). Defaults to false. */
+  trusted?: boolean;
   /** The package root holding dist/hooks/, from which the Usage Bars toggle
    *  installs the status line bridge. Absent = this host cannot install it. */
   packageRoot?: string;
@@ -718,9 +722,10 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   if (ctx.privileged) {
     for (const message of usageSnapshotMessages()) send({ ...message });
   }
-  // Today's work board, to every office, view-only ones included (the owner's
-  // usual tab is one; the server listens on loopback).
-  send({ ...workBoardMessage() });
+  // Today's work board: view-only offices get it too (the owner's usual tab is
+  // one), but only under the server's own Host names (ClientMessageContext.trusted).
+  const trusted = ctx.privileged === true || ctx.trusted === true;
+  if (trusted) send({ ...workBoardMessage() });
 
   // 4b. Directory→Area mappings (must arrive before existingAgents so the
   // webview seat-preference logic has the dict when characters are created).
@@ -778,11 +783,15 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
     agentMeta,
     directoryNames,
     externalAgents,
-    titles: agentTitles(store),
-    zones: agentZones(store),
+    ...(trusted
+      ? {
+          titles: agentTitles(store),
+          zones: agentZones(store),
+          workFrom: agentWorkFrom(store),
+          links: agentLinks(store),
+        }
+      : {}),
     deskAgents: agentDeskAgents(store),
-    workFrom: agentWorkFrom(store),
-    links: agentLinks(store),
     ...agentIdleStates(store),
   });
 

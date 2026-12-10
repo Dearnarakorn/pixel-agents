@@ -39,6 +39,21 @@ export const AGENT_REMOVE_AFTER_HOURS = 24;
  *  the same conversation title (a chat that continued under a new session id
  *  leaves its old transcript behind). */
 export const DUPLICATE_TITLE_IDLE_MS = 300_000;
+/** How much of a transcript's end is read for its last exchange and its
+ *  background tasks (tool results can be large, so this is generous). */
+export const TRANSCRIPT_TAIL_BYTES = 512 * 1024;
+/** A background task with no completion notice is let go once its transcript
+ *  has been silent this long: a session closed mid-task never writes the notice. */
+export const BACKGROUND_TASK_STALE_MS = 6 * 3_600_000;
+/** How much of a transcript's end is read for the work still open when watching
+ *  starts (a busy lead writes MBs between hand-outs). */
+export const WORK_SEED_TAIL_BYTES = 4 * 1024 * 1024;
+/** Work nobody answers is let go once it is this old and its agent isn't working:
+ *  a job done without a reply would otherwise say "from Boss" for ever. */
+export const WORK_OPEN_MAX_MS = 30 * 60 * 1000;
+/** Messages from a session this agent handed work to within this long are its
+ *  reports ("got it", then "done"), not new work. */
+export const REPORT_WINDOW_MS = 60 * 60 * 1000;
 /** Without hooks: how long a transcript may stay silent after a prompt before
  *  the turn is taken as over. Long, because a model can think for minutes
  *  before its first record; it only has to end a turn that never answers. */

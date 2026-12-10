@@ -262,13 +262,16 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
             </Button>
           </>
         )}
-        {ytMode && ytTitle && (
-          <div className="flex-1 min-w-0 flex flex-col gap-2 leading-none ml-2">
-            <span className="text-xs text-text truncate" title={yt.title || 'YouTube'}>
-              {yt.title || 'YouTube'}
-            </span>
+        {ytMode && fit.title && (
+          // Too narrow for the title beside "previous": the way back to the radio stays.
+          <div className="flex-1 min-w-0 flex flex-col gap-2 leading-none ml-2 overflow-hidden">
+            {ytTitle && (
+              <span className="text-xs text-text truncate" title={yt.title || 'YouTube'}>
+                {yt.title || 'YouTube'}
+              </span>
+            )}
             <span className="flex items-center gap-6 text-2xs text-text-muted whitespace-nowrap">
-              <span>YouTube</span>
+              {ytTitle && <span>YouTube</span>}
               <button
                 type="button"
                 onClick={() => youtubeBridge.switchToRadio()}

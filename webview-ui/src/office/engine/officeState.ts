@@ -695,9 +695,37 @@ export class OfficeState {
       ch.seatId = null;
     }
     this.forgetSelection(id);
+    this.deliverCarriedNotes(ch);
     // Start despawn animation instead of immediate delete
     startMatrixEffect(ch, 'despawn');
     ch.bubbleType = null;
+  }
+
+  /** A walker leaving the office hands every note it still carries over at once. */
+  private deliverCarriedNotes(walker: Character): void {
+    const errands = [
+      ...(walker.mailVisit?.errand ? [walker.mailVisit.errand] : []),
+      ...(walker.mailRun ?? []),
+    ];
+    walker.mailVisit = undefined;
+    walker.mailRun = undefined;
+    for (const errand of errands) {
+      if (errand.takeId !== undefined) takeNote(walker, errand.takeId);
+      const receiver = this.characters.get(errand.receiverId);
+      if (!receiver) continue;
+      this.refreshDeskSpot(receiver);
+      layNote(receiver, errand.note);
+    }
+  }
+
+  /** Per-agent state kept beside a character, dropped once it has left. */
+  private forgetAgentState(id: number): void {
+    this.idleSince.delete(id);
+    this.errored.delete(id);
+    this.backgroundTasks.delete(id);
+    this.workFromById.delete(id);
+    this.deskAgentIds.delete(id);
+    this.restoreNotesFor.delete(id);
   }
 
   /** Stop selecting and following a character that is leaving. */
@@ -1020,12 +1048,14 @@ export class OfficeState {
     const before = ch.workFrom;
     ch.workFrom = now;
     // Work just given: carried over. Work just closed (answered, the turn over): back.
-    if (before && now && before !== now && !this.restoreNotesFor.has(ch.id)) {
+    // No account before = none open (an agent that arrived after the page loaded,
+    // whose first status already carries work).
+    if (now && before !== now && !this.restoreNotesFor.has(ch.id)) {
       const key = (g: string) => g.trim().toLowerCase();
-      const was = new Set(before.map(key));
+      const was = new Set((before ?? []).map(key));
       const open = new Set(now.map(key));
       for (const giver of now) if (!was.has(key(giver))) this.assignWork(ch, giver);
-      for (const giver of before) if (!open.has(key(giver))) this.returnWork(ch, giver);
+      for (const giver of before ?? []) if (!open.has(key(giver))) this.returnWork(ch, giver);
     }
     if (!this.restoreNotesFor.has(ch.id)) return;
     this.restoreNotesFor.delete(ch.id);
@@ -1799,6 +1829,7 @@ export class OfficeState {
     // Remove characters that finished despawn
     for (const id of toDelete) {
       this.characters.delete(id);
+      this.forgetAgentState(id);
     }
 
     // A PC turns on when its agent sits down to work, not when the turn starts.

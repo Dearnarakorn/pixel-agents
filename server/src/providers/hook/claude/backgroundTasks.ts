@@ -9,12 +9,18 @@
  * different thing (their own Sub-agent characters, see backgroundSpawns.ts).
  *
  * Reads the transcript's tail only, and only when the file changed (cached by
- * size + mtime). A launch older than the tail is not seen, so is not counted.
+ * size + mtime). A launch older than the tail is not seen, so is not counted,
+ * and nothing is counted once the transcript has been silent for
+ * BACKGROUND_TASK_STALE_MS.
  */
 
 import * as fs from 'fs';
 
-const TAIL_BYTES = 512 * 1024;
+import {
+  BACKGROUND_TASK_STALE_MS,
+  TRANSCRIPT_TAIL_BYTES as TAIL_BYTES,
+} from '../../../constants.js';
+
 const LAUNCH = /Command running in background with ID: ([A-Za-z0-9_-]+)/g;
 const NOTICE_TASK_ID = /<task-id>([A-Za-z0-9_-]+)<\/task-id>/g;
 
@@ -28,6 +34,9 @@ export function backgroundTasksRunning(transcriptPath: string): number {
     cache.delete(transcriptPath);
     return 0;
   }
+  // A session closed (or crashed) while a task ran never writes its notice: a
+  // transcript silent this long is waiting on nothing.
+  if (Date.now() - stat.mtimeMs > BACKGROUND_TASK_STALE_MS) return 0;
   const cached = cache.get(transcriptPath);
   if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) return cached.running;
 

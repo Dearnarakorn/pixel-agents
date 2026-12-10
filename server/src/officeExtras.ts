@@ -35,18 +35,21 @@ import { openWork, setWorkLeads } from './workFrom.js';
 /** The agent's conversation title as its CLI shows it, cut to label length;
  *  undefined when the provider names no conversations or this one has none. */
 export function agentTitle(agent: AgentState): string | undefined {
-  if (!agent.jsonlFile) return undefined;
-  let title: string | undefined;
-  try {
-    title = getHookProvider()?.conversationTitle?.(agent.jsonlFile);
-  } catch {
-    return undefined;
-  }
-  const trimmed = title?.trim();
+  const trimmed = fullTitle(agent);
   if (!trimmed) return undefined;
   return trimmed.length > AGENT_TITLE_MAX_LENGTH
     ? `${trimmed.slice(0, AGENT_TITLE_MAX_LENGTH - 1)}…`
     : trimmed;
+}
+
+/** The agent's whole conversation title, uncut (undefined when it has none). */
+function fullTitle(agent: AgentState): string | undefined {
+  if (!agent.jsonlFile) return undefined;
+  try {
+    return getHookProvider()?.conversationTitle?.(agent.jsonlFile)?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Titles of every agent that has one, keyed by agent id (for `existingAgents`). */
@@ -92,6 +95,30 @@ export function attachTitlesToStatus(store: AgentStateStore): void {
     }
     broadcast(message);
   };
+}
+
+// ── Who may see them ─────────────────────────────────────────
+
+/** agentStatus fields that tell what the operator is working on (conversation
+ *  titles, project groups, who handed work to whom). */
+const PRIVATE_STATUS_FIELDS = ['title', 'zone', 'workFrom', 'messageFrom'] as const;
+
+/**
+ * A broadcast as a socket that is neither tokened nor under one of this
+ * server's own Host names may receive it: no work board, and agentStatus
+ * without its private fields. Such a socket is what a DNS-rebound page opens
+ * (its Host is the attacker's name), so it gets the office's animation only.
+ * Returns null when the message is not for it at all.
+ */
+export function forUntrustedSocket(
+  message: Record<string, unknown>,
+): Record<string, unknown> | null {
+  if (message.type === 'boardLoaded') return null;
+  if (message.type !== 'agentStatus') return message;
+  if (!PRIVATE_STATUS_FIELDS.some((field) => field in message)) return message;
+  const copy = { ...message };
+  for (const field of PRIVATE_STATUS_FIELDS) delete copy[field];
+  return copy;
 }
 
 // ── Finished turns ───────────────────────────────────────────
@@ -369,7 +396,11 @@ export function sleepAndPrune(store: AgentStateStore, skip: ReadonlySet<number>)
     // bookkeeping appended to an unused session must not make it look fresh.
     const mtime = agentIdleSince(agent);
     if (mtime === undefined) continue;
-    const title = agentTitle(agent);
+    // The same conversation carried on: the whole title (not the label's cut
+    // one) in the same project folder. Two chats that only share a prefix, or a
+    // name in different projects, are different conversations.
+    const whole = fullTitle(agent);
+    const title = whole ? `${agent.projectDir ?? ''}\n${whole}` : undefined;
     rows.push({ id, agent, mtime, title });
     if (title && (newestByTitle.get(title) ?? 0) < mtime) newestByTitle.set(title, mtime);
   }

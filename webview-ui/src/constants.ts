@@ -281,6 +281,14 @@ export const MEDIA_LINK_STORAGE_KEY = 'pixel-agents.mediaLink';
 /** The media player's recent links (per browser), newest first. */
 export const MEDIA_HISTORY_STORAGE_KEY = 'pixel-agents.mediaHistory';
 export const MEDIA_HISTORY_MAX = 10;
+/** How often, and how many times, the YouTube embed is asked to start sending
+ *  its state (it ignores the ask until its player is ready). */
+export const YOUTUBE_HANDSHAKE_MS = 400;
+export const YOUTUBE_HANDSHAKE_TRIES = 25;
+
+/** The only URL schemes a session link may use (the CLIs' own apps): any other
+ *  scheme would hand an arbitrary protocol handler to the operating system. */
+export const SESSION_LINK_SCHEMES: readonly string[] = ['claude'];
 /** The player's first width in CSS px: wide enough for YouTube's own volume slider. */
 export const MEDIA_PLAYER_WIDTH_PX = 480;
 export const MEDIA_PLAYER_MIN_WIDTH_PX = 240;

@@ -21,6 +21,7 @@ import {
   WS_CLOSE_UNAUTHORIZED,
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
+import { forUntrustedSocket } from './officeExtras.js';
 import { hookProviderById } from './providers/index.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
@@ -33,6 +34,7 @@ import {
 import {
   bearerTokenValid,
   isAllowedWebSocketOrigin,
+  normalizeHostname,
   privilegedHostnames,
   redactTokenQuery,
   standaloneHandshakeVerdict,
@@ -258,6 +260,12 @@ function registerWebSocketRoute(
       }
     }
 
+    // Seeing the operator's work (board, titles, who handed work to whom) needs
+    // the token or one of this server's own Host names: a DNS-rebound page
+    // arrives under the attacker's name and gets the animation only.
+    const hostName = normalizeHostname(request.headers.host);
+    const trusted = privileged || (hostName !== null && allowedHostnames.has(hostName));
+
     const { store } = options;
 
     // Pipe store events to WebSocket client
@@ -272,7 +280,8 @@ function registerWebSocketRoute(
     const onBroadcast = (message: Record<string, unknown>) => {
       // The operator's account usage is not for read-only viewers.
       if (!privileged && PRIVILEGED_BROADCAST_TYPES.has(String(message.type))) return;
-      safeSend(socket, message);
+      const shown = trusted ? message : forUntrustedSocket(message);
+      if (shown) safeSend(socket, shown);
     };
 
     store.on('agentAdded', onAgentAdded);
@@ -294,6 +303,7 @@ function registerWebSocketRoute(
           onReloadAssets: options.onReloadAssets,
           packageRoot: options.packageRoot,
           privileged,
+          trusted,
           ptyManager: options.ptyManager,
         });
       } catch {

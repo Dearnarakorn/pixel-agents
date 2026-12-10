@@ -12,17 +12,11 @@
 import * as fs from 'fs';
 
 import type { HookProvider } from '../../core/src/provider.js';
+import { REPORT_WINDOW_MS, WORK_OPEN_MAX_MS, WORK_SEED_TAIL_BYTES } from './constants.js';
 import { isCopiedRecord } from './copiedHistory.js';
 import type { AgentState } from './types.js';
 
-/** How much of a transcript's end is read for the work still open when watching starts. */
-const WORK_SEED_TAIL_BYTES = 4 * 1024 * 1024; // a busy lead writes MBs between hand-outs
-/** Work nobody answers is let go once it is this old and its agent isn't working:
- *  a job done without a reply would otherwise say "from Boss" for ever. */
-export const WORK_OPEN_MAX_MS = 30 * 60 * 1000;
-/** Messages from a session this agent handed work to within this long are its
- *  reports ("got it", then "done"), not new work. */
-export const REPORT_WINDOW_MS = 60 * 60 * 1000;
+export { REPORT_WINDOW_MS, WORK_OPEN_MAX_MS };
 
 type WorkState = Pick<AgentState, 'workFrom' | 'sentTo'>;
 

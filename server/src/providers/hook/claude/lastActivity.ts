@@ -15,10 +15,10 @@
 
 import * as fs from 'fs';
 
-/** How much of the transcript's end is searched for the last exchange. Tool
- *  results can be large, so this is generous; a record longer than this is
- *  simply not found and the caller falls back to the file's mtime. */
-const TAIL_BYTES = 512 * 1024;
+import { TRANSCRIPT_TAIL_BYTES as TAIL_BYTES } from '../../../constants.js';
+
+// A record longer than the tail is simply not found, and the caller falls back
+// to the file's mtime.
 
 const cache = new Map<string, { size: number; mtimeMs: number; at: number | undefined }>();
 

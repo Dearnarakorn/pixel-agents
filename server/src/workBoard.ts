@@ -4,8 +4,8 @@
  * it re-reads the file when its size or mtime changes and sends it to the
  * office as an opaque object (`boardLoaded`), which the webview validates and
  * draws. A missing or broken file is `board: null` ("no board yet"), never an
- * error. Sent to every office, view-only ones included: the owner usually
- * watches a view-only tab, and the server listens on loopback.
+ * error. Sent to view-only offices too (the owner usually watches one), but
+ * only under the server's own Host names, never to a DNS-rebound page.
  */
 
 import * as fs from 'fs';

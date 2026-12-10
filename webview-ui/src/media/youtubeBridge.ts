@@ -9,7 +9,11 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { YOUTUBE_EMBED_ORIGIN } from '../constants.js';
+import {
+  YOUTUBE_EMBED_ORIGIN,
+  YOUTUBE_HANDSHAKE_MS as HANDSHAKE_MS,
+  YOUTUBE_HANDSHAKE_TRIES as HANDSHAKE_TRIES,
+} from '../constants.js';
 import { officeRadio } from '../music/musicEngine.js';
 import {
   isYouTubeSounding,
@@ -45,9 +49,6 @@ const IDLE: YouTubeState = {
   inBar: false,
 };
 
-/** How often, and how many times, to say "listening" until the embed answers. */
-const HANDSHAKE_MS = 400;
-const HANDSHAKE_TRIES = 25;
 
 class YouTubeBridge {
   private frame: HTMLIFrameElement | null = null;

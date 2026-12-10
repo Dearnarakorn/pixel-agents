@@ -1,8 +1,13 @@
+import { SESSION_LINK_SCHEMES } from './constants.js';
 import { isBrowserRuntime } from './runtime.js';
 
-/** Schemes a session link may never use: it is handed to the browser as a
- *  navigation, and only an app's own custom scheme belongs there. */
-const REFUSED_SCHEMES = new Set(['http', 'https', 'javascript', 'data', 'file', 'blob', 'about']);
+/** Whether `link` may be followed as a session link: an allowed app scheme only
+ *  (SESSION_LINK_SCHEMES). Anything else would hand an arbitrary protocol
+ *  handler to the operating system. */
+export function isSessionLink(link: string): boolean {
+  const match = /^([a-z][a-z0-9+.-]*):\/\/\S+$/i.exec(link);
+  return match !== null && SESSION_LINK_SCHEMES.includes(match[1].toLowerCase());
+}
 
 /**
  * Follow an agent's session link (see Character.link): the browser passes the
@@ -13,9 +18,7 @@ const REFUSED_SCHEMES = new Set(['http', 'https', 'javascript', 'data', 'file', 
  * Returns whether the link was handed over.
  */
 export function openSessionLink(link: string): boolean {
-  if (!isBrowserRuntime) return false;
-  const match = /^([a-z][a-z0-9+.-]*):\/\/\S+$/i.exec(link);
-  if (!match || REFUSED_SCHEMES.has(match[1].toLowerCase())) return false;
+  if (!isBrowserRuntime || !isSessionLink(link)) return false;
   window.location.assign(link);
   return true;
 }
