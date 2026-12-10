@@ -254,6 +254,16 @@ export const ICONS = {
     '.##..##.',
     '.#...##.',
   ],
+  skipBack: [
+    '.##...#.',
+    '.##..##.',
+    '.##.###.',
+    '.######.',
+    '.######.',
+    '.##.###.',
+    '.##..##.',
+    '.##...#.',
+  ],
   // The office radio's volume: a speaker with two sound waves, and muted.
   speaker: [
     '...#....',

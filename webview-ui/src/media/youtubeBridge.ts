@@ -109,6 +109,10 @@ class YouTubeBridge {
     this.post(this.state.playing ? 'pauseVideo' : 'playVideo');
   }
 
+  previous(): void {
+    this.post('previousVideo');
+  }
+
   next(): void {
     this.post('nextVideo');
   }

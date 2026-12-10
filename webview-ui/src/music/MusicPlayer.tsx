@@ -4,6 +4,8 @@ import { Button } from '../components/ui/Button.js';
 import { PixelIcon } from '../components/ui/PixelIcon.js';
 import {
   MUSIC_PLAYER_BOTTOM_PX,
+  MUSIC_PLAYER_EXTRA_BUTTON_PX,
+  MUSIC_PLAYER_NO_VISUALIZER_WIDTH_PX,
   MUSIC_PLAYER_WIDTH_PX,
   MUSIC_SHEET_EASE,
   MUSIC_SHEET_SETTLE_MS,
@@ -174,6 +176,12 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
   // gives up the visualizer, then the tune's name (playerFit).
   const officeWidth = useOfficeWidth(rootRef, !mobile && !radio.hidden);
   const fit = officeWidth === null ? FULL_PLAYER : playerFit(officeWidth);
+  // A playlist adds "previous": it takes the visualizer's room on a full bar;
+  // narrower, the video title gives way first, and the bare bar grows by it.
+  const ytPrevious = ytMode && yt.playlist;
+  const ytTitle =
+    fit.title && (!ytPrevious || mobile || fit.width >= MUSIC_PLAYER_NO_VISUALIZER_WIDTH_PX);
+  const barWidth = fit.width + (ytPrevious && !fit.title ? MUSIC_PLAYER_EXTRA_BUTTON_PX : 0);
   useLayoutEffect(() => {
     const h = barRef.current?.offsetHeight ?? 0;
     setRadioLift(Math.round(reveal * (h + MUSIC_VERSION_GAP_PX)), dragging);
@@ -194,10 +202,21 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
       <div
         ref={barRef}
         className="pixel-panel relative flex items-center gap-6 px-6 py-4 pointer-events-auto"
-        style={mobile ? undefined : { width: fit.width }}
+        style={mobile ? undefined : { width: barWidth }}
       >
         {ytMode ? (
           <>
+            {ytPrevious && (
+              <Button
+                size="icon_lg"
+                className="w-32! h-32! shrink-0"
+                onClick={() => youtubeBridge.previous()}
+                aria-label="Previous video"
+                title="Previous video"
+              >
+                <PixelIcon name="skipBack" />
+              </Button>
+            )}
             <Button
               size="icon_lg"
               variant={yt.playing ? 'active' : 'default'}
@@ -243,7 +262,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
             </Button>
           </>
         )}
-        {ytMode && fit.title && (
+        {ytMode && ytTitle && (
           <div className="flex-1 min-w-0 flex flex-col gap-2 leading-none ml-2">
             <span className="text-xs text-text truncate" title={yt.title || 'YouTube'}>
               {yt.title || 'YouTube'}

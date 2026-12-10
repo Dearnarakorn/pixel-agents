@@ -1058,6 +1058,9 @@ export const MUSIC_PLAYER_NO_VISUALIZER_WIDTH_PX = 276;
 export const MUSIC_PLAYER_TITLE_MIN_WIDTH_PX = 226;
 /** The player down to its buttons: play, skip, volume, settings. */
 export const MUSIC_PLAYER_BARE_WIDTH_PX = 154;
+/** One more button in the bar (32 px and a 6 px gap): a YouTube playlist's
+ *  "previous video". */
+export const MUSIC_PLAYER_EXTRA_BUTTON_PX = 38;
 /** Desktop: the narrowest office that fits the toolbar and the bare player
  *  side by side. The terminal drawer is never dragged wider than leaves it. */
 export const OFFICE_MIN_WIDTH_PX = MUSIC_PLAYER_TOOLBAR_ROOM_PX + MUSIC_PLAYER_BARE_WIDTH_PX;
