@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { isSessionLink } from '../src/sessionLink.js';
+import { isSessionLink } from '../src/sessionLinkScheme.js';
 
 test('a claude:// link is a session link', () => {
   assert.equal(isSessionLink('claude://resume?session=0c1d2e3f'), true);
