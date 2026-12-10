@@ -5,7 +5,11 @@
  * nothing else ever reaches the iframe's src.
  */
 
-import { SPOTIFY_EMBED_ORIGIN, YOUTUBE_EMBED_ORIGIN } from '../constants.js';
+import {
+  SPOTIFY_EMBED_ORIGIN,
+  YOUTUBE_EMBED_ORIGIN,
+  YOUTUBE_SIGNED_IN_ORIGIN,
+} from '../constants.js';
 
 export interface YouTubeLink {
   service: 'youtube';
@@ -29,7 +33,8 @@ const SPOTIFY_KINDS = ['track', 'album', 'playlist', 'episode', 'show', 'artist'
 type SpotifyKind = (typeof SPOTIFY_KINDS)[number];
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const LIST_ID = /^[A-Za-z0-9_-]{10,64}$/;
+// Short ids are real too: "LL" (liked videos), "RDMM" (My Mix); they play only signed in.
+const LIST_ID = /^[A-Za-z0-9_-]{2,64}$/;
 const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
@@ -110,9 +115,15 @@ export function parseMediaLink(text: string): MediaLink | null {
 /**
  * The embed address that plays a link (`autoplay` when the viewer just asked
  * for it). `apiOrigin` (this page's origin) turns on YouTube's postMessage
- * API, so the office radio's bar can show and steer the video.
+ * API, so the office radio's bar can show and steer the video. `signedIn`
+ * embeds from YouTube's own host (youtubeEmbedOrigin).
  */
-export function mediaEmbedUrl(link: MediaLink, autoplay: boolean, apiOrigin?: string): string {
+export function mediaEmbedUrl(
+  link: MediaLink,
+  autoplay: boolean,
+  apiOrigin?: string,
+  signedIn = false,
+): string {
   if (link.service === 'spotify') {
     return `${SPOTIFY_EMBED_ORIGIN}/embed/${link.kind}/${link.id}?theme=0`;
   }
@@ -126,7 +137,12 @@ export function mediaEmbedUrl(link: MediaLink, autoplay: boolean, apiOrigin?: st
     params.set('origin', apiOrigin);
   }
   const path = link.videoId ?? 'videoseries';
-  return `${YOUTUBE_EMBED_ORIGIN}/embed/${path}?${params.toString()}`;
+  return `${youtubeEmbedOrigin(signedIn)}/embed/${path}?${params.toString()}`;
+}
+
+/** Where YouTube embeds come from: the no-cookie host, or YouTube's own when signed in. */
+export function youtubeEmbedOrigin(signedIn: boolean): string {
+  return signedIn ? YOUTUBE_SIGNED_IN_ORIGIN : YOUTUBE_EMBED_ORIGIN;
 }
 
 /** How tall the player's frame is at `width`: 16:9 video, or Spotify's own heights. */

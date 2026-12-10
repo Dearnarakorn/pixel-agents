@@ -69,6 +69,16 @@ test('embed addresses and frame heights', () => {
     mediaEmbedUrl(video, false, 'http://localhost:3100'),
     `${YOUTUBE_EMBED_ORIGIN}/embed/${VID}?start=90&rel=0&enablejsapi=1&origin=http%3A%2F%2Flocalhost%3A3100`,
   );
+  assert.equal(
+    mediaEmbedUrl(video, false, undefined, true),
+    `https://www.youtube.com/embed/${VID}?start=90&rel=0`,
+  );
+  // My Mix: a short list id, embedded from YouTube's own host when signed in.
+  const myMix = parseMediaLink(`https://www.youtube.com/watch?v=${VID}&list=RDMM`)!;
+  assert.equal(
+    mediaEmbedUrl(myMix, false, undefined, true),
+    `https://www.youtube.com/embed/${VID}?list=RDMM&rel=0`,
+  );
   const list = parseMediaLink(`https://www.youtube.com/playlist?list=${LIST}`)!;
   assert.equal(
     mediaEmbedUrl(list, false),
