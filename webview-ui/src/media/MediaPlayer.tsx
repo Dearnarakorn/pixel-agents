@@ -154,12 +154,22 @@ export function MediaPlayer() {
         }
       >
         <PanelResizeHandles panel={panel} label="player" />
+        {/* The grip: drag to move; its button hides the panel (the sound keeps going). */}
         <div
           onPointerDown={panel.startMove}
           title="Drag to move"
-          aria-hidden="true"
-          className="h-10 shrink-0 cursor-move touch-none bg-bg-dark border-b-2 border-border"
-        />
+          className="h-20 shrink-0 flex items-center justify-end pr-2 cursor-move touch-none bg-bg-dark border-b-2 border-border"
+        >
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => setOpen(false)}
+            title="Hide the player (it keeps playing)"
+            aria-label="Hide the player (it keeps playing)"
+          >
+            <PixelIcon name="hide" />
+          </Button>
+        </div>
         <form onSubmit={play} className="flex items-center gap-4 px-6 py-6">
           <input
             type="text"
