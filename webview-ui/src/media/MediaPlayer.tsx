@@ -10,16 +10,9 @@ import {
   MEDIA_PLAYER_MIN_WIDTH_PX,
   MEDIA_PLAYER_RECT_STORAGE_KEY,
   MEDIA_PLAYER_WIDTH_PX,
-  MEDIA_YOUTUBE_SIGNED_IN_STORAGE_KEY,
   TERMINAL_SIDEBAR_WIDTH_PX,
 } from '../constants.js';
-import {
-  mediaEmbedUrl,
-  mediaFrameHeight,
-  type MediaLink,
-  parseMediaLink,
-  youtubeEmbedOrigin,
-} from './mediaLink.js';
+import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
 import { youtubeBridge } from './youtubeBridge.js';
 
 /** The player button's distance from the office's right edge: clear of the card column. */
@@ -92,23 +85,6 @@ export function MediaPlayer() {
     return link ? { link, autoplay: false } : null;
   });
   const [error, setError] = useState(false);
-  // Opt-in: embed from youtube.com so the viewer's YouTube sign-in may apply.
-  const [signedIn, setSignedIn] = useState(() => {
-    try {
-      return window.localStorage.getItem(MEDIA_YOUTUBE_SIGNED_IN_STORAGE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const toggleSignedIn = (on: boolean) => {
-    setSignedIn(on);
-    try {
-      if (on) window.localStorage.setItem(MEDIA_YOUTUBE_SIGNED_IN_STORAGE_KEY, '1');
-      else window.localStorage.removeItem(MEDIA_YOUTUBE_SIGNED_IN_STORAGE_KEY);
-    } catch {
-      // storage unavailable: the choice lasts for this page only
-    }
-  };
 
   const play = (e: FormEvent) => {
     e.preventDefault();
@@ -152,7 +128,7 @@ export function MediaPlayer() {
   const fillsPanel = rect?.h !== undefined;
   // YouTube's postMessage API on, for the radio bar (youtubeBridge).
   const embedUrl = current
-    ? mediaEmbedUrl(current.link, current.autoplay, window.location.origin, signedIn)
+    ? mediaEmbedUrl(current.link, current.autoplay, window.location.origin)
     : '';
   // The embed gone (stopped, another link): the radio bar lets go of it.
   useEffect(() => () => youtubeBridge.detach(null), [embedUrl]);
@@ -222,16 +198,6 @@ export function MediaPlayer() {
             </Button>
           )}
         </form>
-        <label className="flex items-center gap-4 px-6 pb-6 text-xs text-text-muted cursor-pointer">
-          <input
-            type="checkbox"
-            checked={signedIn}
-            onChange={(e) => toggleSignedIn(e.target.checked)}
-          />
-          <span title="Embeds from youtube.com: personal Mixes and private playlists may play if this browser is signed in to YouTube and lets embedded sites use their cookies. YouTube then records what plays.">
-            Use my YouTube sign-in (personal Mixes)
-          </span>
-        </label>
         {error && (
           <p className="px-6 pb-6 text-xs text-status-error">
             Not a YouTube or Spotify link (video, playlist, track, album…).
@@ -255,11 +221,7 @@ export function MediaPlayer() {
             src={embedUrl}
             onLoad={(e) => {
               if (current.link.service === 'youtube') {
-                youtubeBridge.attach(
-                  e.currentTarget,
-                  current.link.listId !== undefined,
-                  youtubeEmbedOrigin(signedIn),
-                );
+                youtubeBridge.attach(e.currentTarget, current.link.listId !== undefined);
               }
             }}
             title={current.link.service === 'spotify' ? 'Spotify player' : 'YouTube player'}

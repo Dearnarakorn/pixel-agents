@@ -275,14 +275,6 @@ export const BOARD_IDEAS_OPEN_STORAGE_KEY = 'pixel-agents.boardIdeasOpen';
 // ── Media mini player: YouTube / Spotify links (standalone browser only) ──
 /** YouTube's privacy-enhanced embed host: no cookies until the viewer plays. */
 export const YOUTUBE_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
-/**
- * YouTube's own host, when the viewer opts in: the embed may see their
- * YouTube sign-in (personal Mixes, private playlists), where the browser
- * still lets an embedded site use its cookies.
- */
-export const YOUTUBE_SIGNED_IN_ORIGIN = 'https://www.youtube.com';
-/** Whether the viewer opted in to YOUTUBE_SIGNED_IN_ORIGIN, per browser. */
-export const MEDIA_YOUTUBE_SIGNED_IN_STORAGE_KEY = 'pixel-agents.mediaYouTubeSignedIn';
 export const SPOTIFY_EMBED_ORIGIN = 'https://open.spotify.com';
 /** The last link the viewer played, per browser. */
 export const MEDIA_LINK_STORAGE_KEY = 'pixel-agents.mediaLink';

@@ -51,8 +51,6 @@ const HANDSHAKE_TRIES = 25;
 
 class YouTubeBridge {
   private frame: HTMLIFrameElement | null = null;
-  /** The embed's host: the only one we post to and hear from. */
-  private origin = YOUTUBE_EMBED_ORIGIN;
   private state: YouTubeState = IDLE;
   private listeners = new Set<() => void>();
   private handshake: ReturnType<typeof setInterval> | null = null;
@@ -81,10 +79,9 @@ class YouTubeBridge {
   };
   getState = (): YouTubeState => this.state;
 
-  /** The embed's iframe has loaded from `origin`: start the handshake. */
-  attach(frame: HTMLIFrameElement, playlist: boolean, origin: string): void {
+  /** The embed's iframe has loaded: start the handshake. */
+  attach(frame: HTMLIFrameElement, playlist: boolean): void {
     this.frame = frame;
-    this.origin = origin;
     this.lastPlayerState = undefined;
     this.currentTime = 0;
     this.duration = 0;
@@ -93,7 +90,7 @@ class YouTubeBridge {
     let tries = 0;
     const say = () => {
       tries += 1;
-      this.frame?.contentWindow?.postMessage(YOUTUBE_LISTENING, this.origin);
+      this.frame?.contentWindow?.postMessage(YOUTUBE_LISTENING, YOUTUBE_EMBED_ORIGIN);
       if (tries >= HANDSHAKE_TRIES) this.stopHandshake();
     };
     say();
@@ -137,7 +134,7 @@ class YouTubeBridge {
   }
 
   private post(func: string, args: unknown[] = []): void {
-    this.frame?.contentWindow?.postMessage(youTubeCommand(func, args), this.origin);
+    this.frame?.contentWindow?.postMessage(youTubeCommand(func, args), YOUTUBE_EMBED_ORIGIN);
   }
 
   private stopHandshake(): void {
@@ -146,7 +143,7 @@ class YouTubeBridge {
   }
 
   private onMessage = (e: MessageEvent): void => {
-    if (!this.frame || e.origin !== this.origin) return;
+    if (!this.frame || e.origin !== YOUTUBE_EMBED_ORIGIN) return;
     if (e.source !== this.frame.contentWindow) return;
     const info = readYouTubeMessage(e.data);
     if (!info) return;
