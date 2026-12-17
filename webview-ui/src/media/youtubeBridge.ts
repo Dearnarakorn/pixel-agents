@@ -13,6 +13,7 @@ import {
   YOUTUBE_EMBED_ORIGIN,
   YOUTUBE_HANDSHAKE_MS as HANDSHAKE_MS,
   YOUTUBE_HANDSHAKE_TRIES as HANDSHAKE_TRIES,
+  YOUTUBE_SHUFFLE_STORAGE_KEY,
 } from '../constants.js';
 import { officeRadio } from '../music/musicEngine.js';
 import {
@@ -21,6 +22,7 @@ import {
   YOUTUBE_LISTENING,
   youTubeCommand,
 } from './youtubeMessages.js';
+import { noteYouTubeTitle } from './youtubeTitles.js';
 
 export interface YouTubeState {
   /** A YouTube embed on the page answered the handshake. */
@@ -36,6 +38,12 @@ export interface YouTubeState {
   playlist: boolean;
   /** The radio bar shows the video (it was the last to play). */
   inBar: boolean;
+  /** A playlist plays shuffled (the viewer's choice, kept per browser). */
+  shuffle: boolean;
+  /** A playlist's video ids in play order (shuffled when shuffle is on). */
+  songs: readonly string[];
+  /** Where in `songs` the player is (-1 = not known yet). */
+  songIndex: number;
 }
 
 const IDLE: YouTubeState = {
@@ -47,8 +55,18 @@ const IDLE: YouTubeState = {
   progress: 0,
   playlist: false,
   inBar: false,
+  shuffle: false,
+  songs: [],
+  songIndex: -1,
 };
 
+function savedShuffle(): boolean {
+  try {
+    return window.localStorage.getItem(YOUTUBE_SHUFFLE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 class YouTubeBridge {
   private frame: HTMLIFrameElement | null = null;
@@ -59,6 +77,9 @@ class YouTubeBridge {
   private currentTime = 0;
   private duration = 0;
   private radioWasPlaying = false;
+  /** The saved shuffle choice still has to be sent to this embed (it can only
+   *  take it once its playlist has loaded). */
+  private shufflePending = false;
 
   constructor() {
     window.addEventListener('message', this.onMessage);
@@ -86,7 +107,9 @@ class YouTubeBridge {
     this.lastPlayerState = undefined;
     this.currentTime = 0;
     this.duration = 0;
-    this.set({ ...IDLE, playlist });
+    const shuffle = playlist && savedShuffle();
+    this.shufflePending = shuffle;
+    this.set({ ...IDLE, playlist, shuffle });
     this.stopHandshake();
     let tries = 0;
     const say = () => {
@@ -116,6 +139,25 @@ class YouTubeBridge {
 
   next(): void {
     this.post('nextVideo');
+  }
+
+  /** Shuffle the playlist (or play it in order again); remembered per browser. */
+  toggleShuffle(): void {
+    const shuffle = !this.state.shuffle;
+    this.shufflePending = false;
+    this.post('setShuffle', [shuffle]);
+    try {
+      window.localStorage.setItem(YOUTUBE_SHUFFLE_STORAGE_KEY, shuffle ? '1' : '0');
+    } catch {
+      // storage unavailable: the choice lasts for this page only
+    }
+    this.set({ shuffle });
+  }
+
+  /** Play the playlist's song at `index` (of `songs`, the current play order). */
+  playAt(index: number): void {
+    if (index < 0 || index >= this.state.songs.length) return;
+    this.post('playVideoAt', [index]);
   }
 
   setVolume(v: number): void {
@@ -155,6 +197,16 @@ class YouTubeBridge {
     this.stopHandshake();
     const next: Partial<YouTubeState> = { attached: true };
     if (info.title !== undefined) next.title = info.title;
+    if (info.title && info.videoId) noteYouTubeTitle(info.videoId, info.title);
+    // A new array only when the order changed: the state is compared by reference.
+    if (info.playlist && info.playlist.join() !== this.state.songs.join()) {
+      next.songs = info.playlist;
+    }
+    if (info.playlistIndex !== undefined) next.songIndex = info.playlistIndex;
+    if (this.shufflePending && info.playlist) {
+      this.shufflePending = false;
+      this.post('setShuffle', [true]);
+    }
     if (info.volume !== undefined) next.volume = info.volume / 100;
     if (info.muted !== undefined) next.muted = info.muted;
     if (info.duration !== undefined) this.duration = info.duration;

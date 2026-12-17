@@ -11,6 +11,7 @@ import { test } from 'vitest';
 
 import {
   isYouTubeSounding,
+  isYouTubeVideoId,
   readYouTubeMessage,
   youTubeCommand,
   YT_BUFFERING,
@@ -48,6 +49,35 @@ test('the embed reports state, title, volume and time', () => {
       duration: 120,
     },
   );
+});
+
+test('a playlist reports its order, place and the playing video id', () => {
+  assert.deepEqual(
+    readYouTubeMessage(
+      JSON.stringify({
+        event: 'infoDelivery',
+        info: {
+          videoData: { title: 'Song B', video_id: 'kK5Scaln4Is' },
+          playlist: ['5CKcSFBD9BI', 'kK5Scaln4Is'],
+          playlistIndex: 1,
+        },
+      }),
+    ),
+    {
+      ready: true,
+      title: 'Song B',
+      videoId: 'kK5Scaln4Is',
+      playlist: ['5CKcSFBD9BI', 'kK5Scaln4Is'],
+      playlistIndex: 1,
+    },
+  );
+  // Ids that are not video ids are not passed on (they end up in URLs).
+  const odd = readYouTubeMessage(
+    JSON.stringify({ event: 'infoDelivery', info: { playlist: ['5CKcSFBD9BI', '../x?y=1'] } }),
+  );
+  assert.equal(odd?.playlist, undefined);
+  assert.equal(isYouTubeVideoId('5CKcSFBD9BI'), true);
+  assert.equal(isYouTubeVideoId('5CKcSFBD9B'), false);
 });
 
 test('anything else is not YouTube talk', () => {

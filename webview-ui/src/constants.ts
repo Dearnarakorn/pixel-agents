@@ -285,6 +285,16 @@ export const MEDIA_HISTORY_MAX = 10;
  *  its state (it ignores the ask until its player is ready). */
 export const YOUTUBE_HANDSHAKE_MS = 400;
 export const YOUTUBE_HANDSHAKE_TRIES = 25;
+/** Whether YouTube playlists play shuffled (per browser). */
+export const YOUTUBE_SHUFFLE_STORAGE_KEY = 'pixel-agents.youtubeShuffle';
+/** Where a playlist's song titles come from: YouTube's oEmbed, one video at a
+ *  time (the embed reports only video ids for the rest of the list). */
+export const YOUTUBE_OEMBED_URL = `${YOUTUBE_EMBED_ORIGIN}/oembed`;
+/** Song titles already looked up (per browser), and how many are kept. */
+export const YOUTUBE_TITLES_STORAGE_KEY = 'pixel-agents.youtubeTitles';
+export const YOUTUBE_TITLES_MAX = 1000;
+/** Title lookups in flight at once. */
+export const YOUTUBE_TITLE_FETCHES = 4;
 
 /** The only URL schemes a session link may use (the CLIs' own apps): any other
  *  scheme would hand an arbitrary protocol handler to the operating system. */

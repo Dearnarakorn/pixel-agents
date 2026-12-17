@@ -1,8 +1,9 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { PanelResizeHandles } from '../components/PanelResizeHandles.js';
 import { Button } from '../components/ui/Button.js';
 import { PixelIcon } from '../components/ui/PixelIcon.js';
+import { PixelText } from '../components/ui/PixelText.js';
 import { useFloatingPanel } from '../components/useFloatingPanel.js';
 import {
   MEDIA_HISTORY_STORAGE_KEY,
@@ -23,6 +24,55 @@ import {
 } from './mediaHistory.js';
 import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
 import { useYouTube, youtubeBridge } from './youtubeBridge.js';
+import { requestYouTubeTitles, useYouTubeTitles, youTubeTitle } from './youtubeTitles.js';
+
+/**
+ * The playlist's songs in play order (shuffled when shuffle is on), the
+ * playing one marked; a press plays that song. Titles are looked up as the
+ * list opens (youtubeTitles.ts); one not known yet shows its number only.
+ */
+function SongList({ songs, playing }: { songs: readonly string[]; playing: number }) {
+  useYouTubeTitles();
+  const playingRef = useRef<HTMLLIElement>(null);
+  useEffect(() => requestYouTubeTitles(songs), [songs]);
+  // The playing song in view when the list opens or the song changes.
+  useEffect(() => playingRef.current?.scrollIntoView({ block: 'nearest' }), [playing]);
+  if (songs.length === 0) {
+    return <p className="px-6 pb-6 text-xs text-text-muted">Loading the playlist…</p>;
+  }
+  return (
+    <ol
+      aria-label="Playlist songs"
+      className="mx-6 mb-6 max-h-[220px] overflow-y-auto border-2 border-border bg-bg-dark"
+    >
+      {songs.map((id, i) => {
+        const title = youTubeTitle(id);
+        const now = i === playing;
+        return (
+          <li
+            key={`${i}:${id}`}
+            ref={now ? playingRef : undefined}
+            aria-current={now ? 'true' : undefined}
+            className="border-b-2 border-border last:border-b-0"
+          >
+            <button
+              type="button"
+              onClick={() => youtubeBridge.playAt(i)}
+              title={title ?? `Song ${i + 1}`}
+              className={`w-full flex items-center gap-6 px-6 py-4 text-left border-0 cursor-pointer hover:bg-bg ${now ? 'bg-bg text-accent-bright' : 'bg-transparent text-text'}`}
+            >
+              <span className="w-24 shrink-0 text-2xs text-text-muted text-right">
+                <PixelText text={String(i + 1)} />
+              </span>
+              <span className="flex-1 min-w-0 text-xs truncate">{title ?? '…'}</span>
+              {now && <PixelIcon name="next" scale={1} />}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** The player button's distance from the office's right edge: clear of the card column. */
 const BUTTON_RIGHT_PX = TERMINAL_SIDEBAR_WIDTH_PX + 8;
@@ -149,6 +199,9 @@ export function MediaPlayer() {
   // changes (a new embed starts from none), for the link that is playing (the
   // stored last link; × clears it).
   const yt = useYouTube();
+  // A YouTube playlist playing here: shuffle it, or pick a song from it.
+  const ytPlaylist = current?.link.service === 'youtube' && yt.attached && yt.playlist;
+  const [showSongs, setShowSongs] = useState(false);
   useEffect(() => {
     const text = savedLink();
     if (!yt.title || !text) return;
@@ -250,7 +303,10 @@ export function MediaPlayer() {
             title="Recent links"
             aria-label="Recent links"
             aria-pressed={showHistory}
-            onClick={() => setShowHistory((v) => !v)}
+            onClick={() => {
+              setShowHistory((v) => !v);
+              setShowSongs(false);
+            }}
             className="shadow-pixel"
           >
             <PixelIcon name="history" />
@@ -267,6 +323,40 @@ export function MediaPlayer() {
             </Button>
           )}
         </form>
+        {ytPlaylist && (
+          <div className="flex items-center gap-4 px-6 pb-6">
+            <Button
+              type="button"
+              size="sm"
+              variant={yt.shuffle ? 'active' : 'default'}
+              icon="shuffle"
+              aria-pressed={yt.shuffle}
+              title={yt.shuffle ? 'Play the playlist in order' : 'Shuffle the playlist'}
+              onClick={() => youtubeBridge.toggleShuffle()}
+              className="shadow-pixel"
+            >
+              Shuffle
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={showSongs ? 'active' : 'default'}
+              icon="list"
+              aria-pressed={showSongs}
+              title="Pick a song from the playlist"
+              onClick={() => {
+                setShowSongs((v) => !v);
+                setShowHistory(false);
+              }}
+              className="shadow-pixel"
+            >
+              Songs {yt.songs.length > 0 && <PixelText text={String(yt.songs.length)} />}
+            </Button>
+          </div>
+        )}
+        {ytPlaylist && showSongs && (
+          <SongList songs={yt.songs} playing={yt.songIndex} />
+        )}
         {showHistory && (
           <ul
             aria-label="Recent links"

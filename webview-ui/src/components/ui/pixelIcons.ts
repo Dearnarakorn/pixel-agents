@@ -274,6 +274,27 @@ export const ICONS = {
     '.##..##.',
     '.##...#.',
   ],
+  // A YouTube playlist's shuffle: two crossing arrows; and its song list.
+  shuffle: [
+    '.....#..',
+    '##...###',
+    '..#..#..',
+    '...##...',
+    '...##...',
+    '..#..#..',
+    '##...###',
+    '.....#..',
+  ],
+  list: [
+    '........',
+    '#.######',
+    '........',
+    '#.######',
+    '........',
+    '#.######',
+    '........',
+    '........',
+  ],
   // The office radio's volume: a speaker with two sound waves, and muted.
   speaker: [
     '...#....',

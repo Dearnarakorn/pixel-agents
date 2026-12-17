@@ -13,6 +13,12 @@ export interface YouTubeInfo {
   /** -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued. */
   state?: number;
   title?: string;
+  /** The video playing now (its id, which the title belongs to). */
+  videoId?: string;
+  /** A playlist's video ids in play order (shuffled when shuffle is on). */
+  playlist?: string[];
+  /** Where in `playlist` the player is. */
+  playlistIndex?: number;
   /** 0-100, as YouTube counts it. */
   volume?: number;
   muted?: boolean;
@@ -34,6 +40,11 @@ export function youTubeCommand(func: string, args: unknown[] = []): string {
 
 const num = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+
+/** A YouTube video id: 11 URL-safe characters. Anything else is not used. */
+export function isYouTubeVideoId(v: unknown): v is string {
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v);
+}
 
 /** One message from the embed, read; null when it is not one of YouTube's. */
 export function readYouTubeMessage(data: unknown): YouTubeInfo | null {
@@ -57,7 +68,13 @@ export function readYouTubeMessage(data: unknown): YouTubeInfo | null {
     if (state !== undefined) out.state = state;
     if (isRecord(info.videoData) && typeof info.videoData.title === 'string') {
       out.title = info.videoData.title;
+      if (isYouTubeVideoId(info.videoData.video_id)) out.videoId = info.videoData.video_id;
     }
+    if (Array.isArray(info.playlist) && info.playlist.every(isYouTubeVideoId)) {
+      out.playlist = info.playlist;
+    }
+    const playlistIndex = num(info.playlistIndex);
+    if (playlistIndex !== undefined) out.playlistIndex = playlistIndex;
     const volume = num(info.volume);
     if (volume !== undefined) out.volume = Math.min(100, Math.max(0, volume));
     if (typeof info.muted === 'boolean') out.muted = info.muted;
