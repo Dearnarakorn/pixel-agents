@@ -34,9 +34,15 @@ import { requestYouTubeTitles, useYouTubeTitles, youTubeTitle } from './youtubeT
 function SongList({ songs, playing }: { songs: readonly string[]; playing: number }) {
   useYouTubeTitles();
   const playingRef = useRef<HTMLLIElement>(null);
-  useEffect(() => requestYouTubeTitles(songs), [songs]);
-  // The playing song in view when the list opens or the song changes.
-  useEffect(() => playingRef.current?.scrollIntoView({ block: 'nearest' }), [playing]);
+  useEffect(() => {
+    requestYouTubeTitles(songs);
+  }, [songs]);
+  // The playing song in view when the list opens or the song changes. Braces:
+  // newer browsers return a promise from scrollIntoView, which React would
+  // take for the effect's cleanup and call.
+  useEffect(() => {
+    void playingRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [playing]);
   if (songs.length === 0) {
     return <p className="px-6 pb-6 text-xs text-text-muted">Loading the playlist…</p>;
   }
