@@ -286,7 +286,7 @@ export function MediaPlayer() {
             <PixelIcon name="hide" />
           </Button>
         </div>
-        <form onSubmit={play} className="flex items-center gap-4 px-6 py-6">
+        <form onSubmit={play} className="flex flex-wrap items-center gap-4 px-6 py-6">
           <input
             type="text"
             value={draft}
@@ -297,7 +297,7 @@ export function MediaPlayer() {
             placeholder="YouTube or Spotify link"
             aria-label="YouTube or Spotify link"
             spellCheck={false}
-            className="flex-1 min-w-0 px-4 py-2 text-sm bg-bg-dark text-text border-2 border-border rounded-none outline-none focus:border-accent"
+            className="flex-1 min-w-[120px] px-4 py-2 text-sm bg-bg-dark text-text border-2 border-border rounded-none outline-none focus:border-accent"
           />
           <Button type="submit" size="icon_lg" title="Play this link" className="shadow-pixel">
             <PixelIcon name="next" />
@@ -317,6 +317,39 @@ export function MediaPlayer() {
           >
             <PixelIcon name="history" />
           </Button>
+          {/* A YouTube playlist: shuffle it, or pick a song. In this row, not one of
+              their own, so a panel sized by hand keeps its video as tall as before. */}
+          {ytPlaylist && (
+            <>
+              <Button
+                type="button"
+                size="icon_lg"
+                variant={yt.shuffle ? 'active' : 'default'}
+                aria-label="Shuffle"
+                aria-pressed={yt.shuffle}
+                title={yt.shuffle ? 'Shuffle is on: play in order' : 'Shuffle the playlist'}
+                onClick={() => youtubeBridge.toggleShuffle()}
+                className="shadow-pixel"
+              >
+                <PixelIcon name="shuffle" />
+              </Button>
+              <Button
+                type="button"
+                size="icon_lg"
+                variant={showSongs ? 'active' : 'default'}
+                aria-label="Songs"
+                aria-pressed={showSongs}
+                title={`Pick a song (${yt.songs.length} in the playlist)`}
+                onClick={() => {
+                  setShowSongs((v) => !v);
+                  setShowHistory(false);
+                }}
+                className="shadow-pixel"
+              >
+                <PixelIcon name="list" />
+              </Button>
+            </>
+          )}
           {current && (
             <Button
               type="button"
@@ -329,37 +362,6 @@ export function MediaPlayer() {
             </Button>
           )}
         </form>
-        {ytPlaylist && (
-          <div className="flex items-center gap-4 px-6 pb-6">
-            <Button
-              type="button"
-              size="sm"
-              variant={yt.shuffle ? 'active' : 'default'}
-              icon="shuffle"
-              aria-pressed={yt.shuffle}
-              title={yt.shuffle ? 'Play the playlist in order' : 'Shuffle the playlist'}
-              onClick={() => youtubeBridge.toggleShuffle()}
-              className="shadow-pixel"
-            >
-              Shuffle
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={showSongs ? 'active' : 'default'}
-              icon="list"
-              aria-pressed={showSongs}
-              title="Pick a song from the playlist"
-              onClick={() => {
-                setShowSongs((v) => !v);
-                setShowHistory(false);
-              }}
-              className="shadow-pixel"
-            >
-              Songs {yt.songs.length > 0 && <PixelText text={String(yt.songs.length)} />}
-            </Button>
-          </div>
-        )}
         {ytPlaylist && showSongs && (
           <SongList songs={yt.songs} playing={yt.songIndex} />
         )}
