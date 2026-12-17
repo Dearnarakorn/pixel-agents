@@ -20,6 +20,7 @@ import {
   isYouTubeSounding,
   readYouTubeMessage,
   YOUTUBE_LISTENING,
+  YT_ENDED,
   youTubeCommand,
 } from './youtubeMessages.js';
 import { noteYouTubeTitle } from './youtubeTitles.js';
@@ -221,9 +222,20 @@ class YouTubeBridge {
         next.inBar = true;
         if (officeRadio.getState().playing) void officeRadio.toggle();
       }
+      if (info.state === YT_ENDED) this.wrapAround(next.songIndex ?? this.state.songIndex);
     }
     this.set(next);
   };
+
+  /** The playlist's last song ended: start it over like a radio, freshly
+   *  shuffled when shuffle is on (YouTube stops at the end of the order, and a
+   *  shuffled order ends after one pass too). */
+  private wrapAround(index: number): void {
+    const songs = this.state.songs;
+    if (!this.state.playlist || songs.length === 0 || index < songs.length - 1) return;
+    if (this.state.shuffle) this.post('setShuffle', [true]);
+    this.post('playVideoAt', [0]);
+  }
 
   private set(patch: Partial<YouTubeState>): void {
     const next = { ...this.state, ...patch };
