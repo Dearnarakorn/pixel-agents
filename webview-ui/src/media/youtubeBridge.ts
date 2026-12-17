@@ -20,8 +20,8 @@ import {
   isYouTubeSounding,
   readYouTubeMessage,
   YOUTUBE_LISTENING,
-  YT_ENDED,
   youTubeCommand,
+  YT_ENDED,
 } from './youtubeMessages.js';
 import { noteYouTubeTitle } from './youtubeTitles.js';
 
