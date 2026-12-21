@@ -44,7 +44,11 @@ function SongList({ songs, playing }: { songs: readonly string[]; playing: numbe
     void playingRef.current?.scrollIntoView({ block: 'nearest' });
   }, [playing]);
   if (songs.length === 0) {
-    return <p className="px-6 pb-6 text-xs text-text-muted">Loading the playlist…</p>;
+    return (
+      <p className="mx-6 mb-6 px-6 py-4 text-xs text-text-muted border-2 border-border bg-bg-dark">
+        Loading the song order…
+      </p>
+    );
   }
   return (
     <ol
@@ -362,8 +366,14 @@ export function MediaPlayer() {
             </Button>
           )}
         </form>
+        {/* Over the video, not above it: a panel sized by hand has a fixed
+            height, and a list taking room of its own squeezes the frame. */}
         {ytPlaylist && showSongs && (
-          <SongList songs={yt.songs} playing={yt.songIndex} />
+          <div className="relative h-0 shrink-0 z-10">
+            <div className="absolute inset-x-0 top-0">
+              <SongList songs={yt.songs} playing={yt.songIndex} />
+            </div>
+          </div>
         )}
         {showHistory && (
           <ul

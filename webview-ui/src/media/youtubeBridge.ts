@@ -81,6 +81,11 @@ class YouTubeBridge {
   /** The saved shuffle choice still has to be sent to this embed (it can only
    *  take it once its playlist has loaded). */
   private shufflePending = false;
+  /** The video playing now (its id), as the embed last said. */
+  private videoId: string | undefined;
+  /** Set by a shuffle toggle: the order the embed still reports until the next
+   *  song starts (ignored until then), and the video playing at the toggle. */
+  private staleOrder: { order: string; videoId: string | undefined } | null = null;
 
   constructor() {
     window.addEventListener('message', this.onMessage);
@@ -108,6 +113,8 @@ class YouTubeBridge {
     this.lastPlayerState = undefined;
     this.currentTime = 0;
     this.duration = 0;
+    this.videoId = undefined;
+    this.staleOrder = null;
     const shuffle = playlist && savedShuffle();
     this.shufflePending = shuffle;
     this.set({ ...IDLE, playlist, shuffle });
@@ -139,20 +146,32 @@ class YouTubeBridge {
   }
 
   next(): void {
+    // YouTube ignores "next" on the last song; start the playlist over instead.
+    if (this.wrapAround(this.state.songIndex)) return;
     this.post('nextVideo');
   }
 
   /** Shuffle the playlist (or play it in order again); remembered per browser. */
   toggleShuffle(): void {
     const shuffle = !this.state.shuffle;
-    this.shufflePending = false;
-    this.post('setShuffle', [shuffle]);
     try {
       window.localStorage.setItem(YOUTUBE_SHUFFLE_STORAGE_KEY, shuffle ? '1' : '0');
     } catch {
       // storage unavailable: the choice lasts for this page only
     }
-    this.set({ shuffle });
+    if (this.state.songs.length === 0) {
+      // No playlist yet: the embed would drop it; send it once the playlist arrives.
+      this.shufflePending = shuffle;
+      this.set({ shuffle });
+      return;
+    }
+    this.shufflePending = false;
+    this.post('setShuffle', [shuffle]);
+    // YouTube re-sends the order only when the next song starts. Until then the
+    // list we hold is the old order while the embed's indexes are the new one, so
+    // it is hidden rather than offering rows that play the wrong song.
+    this.staleOrder = { order: this.state.songs.join(), videoId: this.videoId };
+    this.set({ shuffle, songs: [] });
   }
 
   /** Play the playlist's song at `index` (of `songs`, the current play order). */
@@ -199,14 +218,24 @@ class YouTubeBridge {
     const next: Partial<YouTubeState> = { attached: true };
     if (info.title !== undefined) next.title = info.title;
     if (info.title && info.videoId) noteYouTubeTitle(info.videoId, info.title);
+    if (info.videoId) this.videoId = info.videoId;
+    const stale = this.staleOrder;
+    if (stale && info.playlist) {
+      // The old order again while the same song plays: not news yet.
+      const same = info.playlist.join() === stale.order && this.videoId === stale.videoId;
+      if (!same) this.staleOrder = null;
+    }
     // A new array only when the order changed: the state is compared by reference.
-    if (info.playlist && info.playlist.join() !== this.state.songs.join()) {
+    if (!this.staleOrder && info.playlist && info.playlist.join() !== this.state.songs.join()) {
       next.songs = info.playlist;
     }
     if (info.playlistIndex !== undefined) next.songIndex = info.playlistIndex;
     if (this.shufflePending && info.playlist) {
+      // The saved (or early) shuffle choice: shuffle, then move on so the first
+      // song heard comes from the shuffled order, not always the list's first.
       this.shufflePending = false;
       this.post('setShuffle', [true]);
+      this.post('nextVideo');
     }
     if (info.volume !== undefined) next.volume = info.volume / 100;
     if (info.muted !== undefined) next.muted = info.muted;
@@ -230,11 +259,12 @@ class YouTubeBridge {
   /** The playlist's last song ended: start it over like a radio, freshly
    *  shuffled when shuffle is on (YouTube stops at the end of the order, and a
    *  shuffled order ends after one pass too). */
-  private wrapAround(index: number): void {
+  private wrapAround(index: number): boolean {
     const songs = this.state.songs;
-    if (!this.state.playlist || songs.length === 0 || index < songs.length - 1) return;
+    if (!this.state.playlist || songs.length === 0 || index < songs.length - 1) return false;
     if (this.state.shuffle) this.post('setShuffle', [true]);
     this.post('playVideoAt', [0]);
+    return true;
   }
 
   private set(patch: Partial<YouTubeState>): void {
