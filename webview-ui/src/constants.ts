@@ -333,6 +333,12 @@ export const DANCE_NOTE_SIDE_PX = 6;
 export const DANCE_NOTE_HEAD_GAP_PX = 8;
 /** A note sorts just in front of its cat. */
 export const DANCE_NOTE_Z_LIFT = 0.2;
+/** A sleeping agent's floating "z": seconds per z (slower than a dance note). */
+export const SLEEP_Z_CYCLE_SEC = 3.2;
+/** Its colours, one per z in turn. */
+export const SLEEP_Z_COLORS: readonly string[] = ['#cfd6ff', '#9fd8ff', '#f4f4ff'];
+/** Sprite px right of the head's centre the z starts at (it drifts further right as it rises). */
+export const SLEEP_Z_SIDE_PX = 3;
 /** While music plays: the chance an idle character, when its wander pause ends,
  *  heads for a free tile in the karaoke room. */
 export const KARAOKE_PULL_CHANCE = 0.7;

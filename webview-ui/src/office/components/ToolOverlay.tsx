@@ -307,9 +307,23 @@ export function ToolOverlay({
           }
         }
 
-        // Asleep and not pointed at: just "Zzz". Beds stand close together, and
-        // full labels (name, folder, gauge) piled into one another over them.
+        // Asleep and not pointed at: no label at all, the canvas draws a z
+        // floating up from it instead. Beds stand close together, and full
+        // labels (name, folder, gauge) piled into one another over them.
         const dozing = activityText === SLEEPING_ACTIVITY_TEXT && !isSelected && !isHovered;
+        if (dozing) {
+          return (
+            <Fragment key={id}>
+              {bubbleNode}
+              <div
+                className="absolute"
+                style={{ left: screenX, top: screenY, pointerEvents: 'none' }}
+                data-testid="agent-overlay"
+                data-agent-id={id}
+              />
+            </Fragment>
+          );
+        }
 
         // Determine dot color
         const tools = agentTools[id];
@@ -344,7 +358,7 @@ export function ToolOverlay({
         // Drawn as a health bar: full when the context is empty, draining as
         // it fills (the colour still warns by the share used).
         const contextRatio = ch.contextTokens / ch.maxContextTokens;
-        const showContextGauge = !isSub && !dozing && ch.contextReported === true;
+        const showContextGauge = !isSub && ch.contextReported === true;
 
         return (
           <Fragment key={id}>
@@ -371,7 +385,7 @@ export function ToolOverlay({
                   />
                 )}
                 <div className="flex flex-col gap-0 overflow-hidden">
-                  {teamRoleLabel && !dozing && (
+                  {teamRoleLabel && (
                     <span
                       className="overflow-hidden text-ellipsis block leading-none"
                       style={{
@@ -383,7 +397,7 @@ export function ToolOverlay({
                       {teamRoleLabel}
                     </span>
                   )}
-                  {!isSub && !dozing && fromNames && (
+                  {!isSub && fromNames && (
                     <span
                       className="flex items-center gap-4 overflow-hidden text-ellipsis leading-none"
                       style={{ fontSize: '18px', color: MAIL_LABEL_COLOR }}
@@ -393,7 +407,7 @@ export function ToolOverlay({
                       {`from ${fromNames}`}
                     </span>
                   )}
-                  {!isSub && !dozing && reviewCount > 0 && (
+                  {!isSub && reviewCount > 0 && (
                     <span
                       className="flex items-center gap-4 overflow-hidden text-ellipsis leading-none"
                       style={{ fontSize: '18px', color: MAIL_LABEL_COLOR }}
@@ -412,7 +426,7 @@ export function ToolOverlay({
                   >
                     {activityText}
                   </span>
-                  {!dozing && (ch.title || ch.directoryName) && (
+                  {(ch.title || ch.directoryName) && (
                     <span className="text-2xs leading-none overflow-hidden text-ellipsis block">
                       {ch.title || ch.directoryName}
                     </span>

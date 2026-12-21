@@ -56,6 +56,9 @@ import {
   SELECTED_OUTLINE_ALPHA,
   SELECTION_DASH_PATTERN,
   SELECTION_HIGHLIGHT_COLOR,
+  SLEEP_Z_COLORS,
+  SLEEP_Z_CYCLE_SEC,
+  SLEEP_Z_SIDE_PX,
   VOID_TILE_DASH_PATTERN,
   VOID_TILE_OUTLINE_COLOR,
 } from '../../constants.js';
@@ -520,6 +523,20 @@ export function renderScene(
       });
     }
 
+    // A sleeping agent's "z", drifting up and to the right from its head.
+    const z = ch.sleeping && !dancing ? notePhase(nowSec, ch.id, SLEEP_Z_CYCLE_SEC) : null;
+    if (z) {
+      const headY = ch.y + sittingOffset - spriteData.length;
+      const zx = offsetX + (ch.x + SLEEP_Z_SIDE_PX + Math.round(z.rise / 2)) * zoom;
+      const zy = offsetY + (headY + DANCE_NOTE_HEAD_GAP_PX - z.rise) * zoom;
+      const color = SLEEP_Z_COLORS[(z.count + Math.abs(ch.id)) % SLEEP_Z_COLORS.length];
+      const alpha = z.alpha;
+      drawables.push({
+        zY: charZY + DANCE_NOTE_Z_LIFT,
+        draw: (c) => drawDanceNote(c, zx, zy, zoom, color, alpha, SLEEP_Z),
+      });
+    }
+
     // A cat changing shape (slim ↔ heavy) does it behind a puff of smoke, drawn over it.
     const poof = catPoofProgress(ch);
     if (poof !== null) {
@@ -630,9 +647,12 @@ function drawCatPoof(
   c.restore();
 }
 
-/** A dancing cat's eighth note, 4x5 sprite px from (x, y), with a dark rim. */
+/** A dancing cat's eighth note, 4x5 sprite px, drawn with a dark rim. */
 const DANCE_NOTE = ['..##', '..#.', '..#.', '###.', '##..'];
+/** A sleeping cat's "z", 4x4 sprite px, drawn the same way. */
+const SLEEP_Z = ['####', '..#.', '.#..', '####'];
 
+/** A little glyph (a '#' grid) at (x, y), one zoomed pixel per cell, with a dark rim. */
 function drawDanceNote(
   c: CanvasRenderingContext2D,
   x: number,
@@ -640,12 +660,13 @@ function drawDanceNote(
   zoom: number,
   color: string,
   alpha: number,
+  glyph: readonly string[] = DANCE_NOTE,
 ): void {
   c.save();
   c.globalAlpha = alpha;
   const px = (fill: string, dx: number, dy: number) => {
     c.fillStyle = fill;
-    DANCE_NOTE.forEach((row, r) => {
+    glyph.forEach((row, r) => {
       for (let col = 0; col < row.length; col++) {
         if (row[col] === '#') {
           c.fillRect(

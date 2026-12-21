@@ -68,11 +68,12 @@ export function hopPx(nowSec: number): number {
 export function notePhase(
   nowSec: number,
   seed: number,
+  cycleSec = DANCE_NOTE_CYCLE_SEC,
 ): { rise: number; alpha: number; side: number; count: number } | null {
-  const t = (nowSec / DANCE_NOTE_CYCLE_SEC + (Math.abs(seed) * 0.37) % 1) % 1;
+  const t = (nowSec / cycleSec + (Math.abs(seed) * 0.37) % 1) % 1;
   if (t > DANCE_NOTE_SHOW_SHARE) return null;
   const k = t / DANCE_NOTE_SHOW_SHARE;
-  const cycle = Math.floor(nowSec / DANCE_NOTE_CYCLE_SEC + (Math.abs(seed) * 0.37) % 1);
+  const cycle = Math.floor(nowSec / cycleSec + (Math.abs(seed) * 0.37) % 1);
   return {
     rise: Math.round(k * DANCE_NOTE_RISE_PX),
     alpha: k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3,
