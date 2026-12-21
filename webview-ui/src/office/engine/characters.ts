@@ -268,7 +268,7 @@ export function updateCharacter(
       ch.wanderTimer -= dt;
       if (ch.wanderTimer <= 0) {
         // Music on: off to the karaoke room, or stay there a while longer.
-        if (karaokePull(ch, cat, walkableTiles, tileMap, blockedTiles)) {
+        if (karaokePull(ch, cat, walkableTiles, seats, tileMap, blockedTiles)) {
           ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
           break;
         }
@@ -720,6 +720,7 @@ function karaokePull(
   ch: Character,
   cat: CatContext | null,
   walkableTiles: Array<{ col: number; row: number }>,
+  seats: Map<string, Seat>,
   tileMap: TileTypeVal[][],
   blockedTiles: Set<string>,
 ): boolean {
@@ -737,13 +738,26 @@ function karaokePull(
     return true;
   }
   if (Math.random() >= KARAOKE_PULL_CHANCE) return false;
-  const free = walkableTiles
+  // A cat takes a free seat in the room first (the beanbags: no agent's seat,
+  // nobody on it or heading there), then any free floor in plain view.
+  const beanbags = cat
+    ? [...seats.values()]
+        .filter((s) => !s.assigned && karaokeSpot(s.seatCol, s.seatRow))
+        .map((s): CatSpot => ({ col: s.seatCol, row: s.seatRow, dir: s.facingDir }))
+        .filter((s) => !cat.taken(s))
+    : [];
+  const floorSpots = walkableTiles
     .filter((t) => karaokeSpot(t.col, t.row))
     .map((t): CatSpot => ({ col: t.col, row: t.row, dir: Direction.UP }))
     .filter((s) => !cat || !cat.taken(s));
+  const free = beanbags.length > 0 ? beanbags : floorSpots;
   if (free.length === 0) return false;
   const target = free[Math.floor(Math.random() * free.length)];
+  // A seat's tile is blocked to walkers: open it for this one path.
+  const key = `${target.col},${target.row}`;
+  const opened = blockedTiles.delete(key);
   const path = findPath(ch.tileCol, ch.tileRow, target.col, target.row, tileMap, blockedTiles);
+  if (opened) blockedTiles.add(key);
   if (path.length === 0) return false;
   ch.path = path;
   ch.moveProgress = 0;

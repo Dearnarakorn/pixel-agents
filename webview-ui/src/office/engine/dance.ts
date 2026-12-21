@@ -16,7 +16,7 @@ import {
   KARAOKE_AREA_LABEL,
 } from '../../constants.js';
 import { getCatalogEntry } from '../layout/furnitureCatalog.js';
-import { type OfficeLayout, TILE_SIZE } from '../types.js';
+import { type OfficeLayout, TILE_SIZE, TileType } from '../types.js';
 
 let musicPlaying = false;
 let floor: { cols: number; tiles: ReadonlySet<number>; hidden: ReadonlySet<number> } | null =
@@ -41,6 +41,11 @@ export function setDanceLayout(layout: OfficeLayout): void {
     if (a && a.toLowerCase() === label) tiles.add(i);
   });
   const hidden = new Set<number>();
+  // The row against a wall: a standing cat's head reaches up into the wall's
+  // face there, so it looks like it stands on the wall.
+  for (const i of tiles) {
+    if (i >= layout.cols && layout.tiles[i - layout.cols] === TileType.WALL) hidden.add(i);
+  }
   for (const item of layout.furniture) {
     const entry = getCatalogEntry(item.type);
     const rows = entry?.backgroundTiles ?? 0;
