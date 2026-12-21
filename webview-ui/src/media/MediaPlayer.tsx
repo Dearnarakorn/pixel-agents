@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { PanelResizeHandles } from '../components/PanelResizeHandles.js';
 import { Button } from '../components/ui/Button.js';
@@ -6,14 +6,22 @@ import { PixelIcon } from '../components/ui/PixelIcon.js';
 import { PixelText } from '../components/ui/PixelText.js';
 import { useFloatingPanel } from '../components/useFloatingPanel.js';
 import {
+  KARAOKE_TV_TYPE,
   MEDIA_HISTORY_STORAGE_KEY,
   MEDIA_LINK_STORAGE_KEY,
+  MEDIA_ON_TV_STORAGE_KEY,
   MEDIA_PLAYER_MIN_HEIGHT_PX,
   MEDIA_PLAYER_MIN_WIDTH_PX,
   MEDIA_PLAYER_RECT_STORAGE_KEY,
   MEDIA_PLAYER_WIDTH_PX,
   TERMINAL_SIDEBAR_WIDTH_PX,
+  TV_SCREEN_RECT,
 } from '../constants.js';
+import { officeRadio } from '../music/musicEngine.js';
+import { setMusicPlaying } from '../office/engine/dance.js';
+import type { OfficeState } from '../office/engine/officeState.js';
+import { overlayProjection } from '../office/projection.js';
+import { TILE_SIZE } from '../office/types.js';
 import {
   addToHistory,
   historyKind,
@@ -153,14 +161,77 @@ function takeHandedLink(): boolean {
 
 const handedOver = takeHandedLink();
 
+function savedOnTv(): boolean {
+  try {
+    return window.localStorage.getItem(MEDIA_ON_TV_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+/** A box in the office region's CSS px. */
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** The karaoke TV's screen in the office region (CSS px), or null with no TV in the office. */
+function tvScreenBox(
+  officeState: OfficeState,
+  region: DOMRect,
+  zoom: number,
+  pan: { x: number; y: number },
+): Box | null {
+  const layout = officeState.getLayout();
+  const tv = layout.furniture.find((f) => f.type === KARAOKE_TV_TYPE);
+  if (!tv) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const project = overlayProjection(layout, region, zoom, pan, dpr);
+  const x = tv.col * TILE_SIZE + TV_SCREEN_RECT.x;
+  const y = tv.row * TILE_SIZE + TV_SCREEN_RECT.y;
+  return {
+    left: project.toScreenX(x),
+    top: project.toScreenY(y),
+    width: (TV_SCREEN_RECT.w * zoom) / dpr,
+    height: (TV_SCREEN_RECT.h * zoom) / dpr,
+  };
+}
+
+function sameBox(a: Box | null, b: Box | null): boolean {
+  return (
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      a.left === b.left &&
+      a.top === b.top &&
+      a.width === b.width &&
+      a.height === b.height)
+  );
+}
+
+interface MediaPlayerProps {
+  officeState: OfficeState;
+  zoom: number;
+  panRef: RefObject<{ x: number; y: number }>;
+  /** Editing the layout: the TV's video lets clicks through to the TV. */
+  isEditMode: boolean;
+}
+
 /**
  * A mini player for a YouTube or Spotify link, top-right of the office: paste
  * a link, play it in the service's own embed. Hiding the panel keeps the
  * player (and its sound) going; × stops it. The last link is remembered per
  * browser and comes back paused. Standalone browser only: VS Code's webview
  * does not load other sites.
+ *
+ * With a karaoke TV in the office, a YouTube video plays on its screen (it
+ * follows the camera) unless the viewer moves it back to the panel. The embed
+ * never moves in the page (that would reload it): it is one element laid over
+ * either the panel's video slot or the TV's screen, re-placed every frame.
  */
-export function MediaPlayer() {
+export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlayerProps) {
   // A link handed over from 127.0.0.1 opens the panel, ready to press play.
   const [open, setOpen] = useState(handedOver);
   const [draft, setDraft] = useState(savedLink);
@@ -253,8 +324,118 @@ export function MediaPlayer() {
   // The embed gone (stopped, another link): the radio bar lets go of it.
   useEffect(() => () => youtubeBridge.detach(null), [embedUrl]);
 
+  // Music on (the YouTube player or the office radio): the karaoke room dances.
+  useEffect(() => {
+    const update = () =>
+      setMusicPlaying(youtubeBridge.getState().playing || officeRadio.getState().playing);
+    update();
+    const offYouTube = youtubeBridge.subscribe(update);
+    const offRadio = officeRadio.subscribe(update);
+    return () => {
+      offYouTube();
+      offRadio();
+      setMusicPlaying(false);
+    };
+  }, []);
+
+  // A YouTube video on the karaoke TV, or in the panel (the viewer's choice, per browser).
+  const [onTv, setOnTv] = useState(savedOnTv);
+  const toggleOnTv = () => {
+    const next = !onTv;
+    setOnTv(next);
+    try {
+      window.localStorage.setItem(MEDIA_ON_TV_STORAGE_KEY, String(next));
+    } catch {
+      // storage unavailable: the choice lasts for this page only
+    }
+  };
+  const [hasTv, setHasTv] = useState(false);
+  const isYouTube = current?.link.service === 'youtube';
+  const onTvNow = isYouTube && onTv && hasTv;
+
+  // The embed laid over the TV's screen or the panel's video slot, every frame
+  // (the camera pans and zooms, the panel moves and resizes). Off-screen while
+  // neither shows it: it keeps playing.
+  const markerRef = useRef<HTMLSpanElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const songListRef = useRef<HTMLDivElement>(null);
+  const live = useRef({ zoom, open, onTv, isYouTube, isEditMode });
+  useEffect(() => {
+    live.current = { zoom, open, onTv, isYouTube, isEditMode };
+  });
+  useEffect(() => {
+    let raf = 0;
+    let lastBox: Box | null = null;
+    let lastOnTv = false;
+    let lastEdit = false;
+    let lastClip = 0;
+    let lastHasTv = false;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const region = markerRef.current?.offsetParent;
+      if (!(region instanceof HTMLElement)) return;
+      const r = region.getBoundingClientRect();
+      const v = live.current;
+      const tv = tvScreenBox(officeState, r, v.zoom, panRef.current ?? { x: 0, y: 0 });
+      if ((tv !== null) !== lastHasTv) {
+        lastHasTv = tv !== null;
+        setHasTv(lastHasTv);
+      }
+      const frame = frameRef.current;
+      if (!frame) return;
+      const slot = slotRef.current?.getBoundingClientRect();
+      const showOnTv = v.isYouTube && v.onTv && tv !== null;
+      let box: Box;
+      if (showOnTv && tv) {
+        box = tv;
+      } else if (v.open && slot && slot.width > 0) {
+        box = {
+          left: slot.left - r.left,
+          top: slot.top - r.top,
+          width: slot.width,
+          height: slot.height,
+        };
+      } else {
+        box = {
+          left: -9999,
+          top: 0,
+          width: lastBox?.width ?? 320,
+          height: lastBox?.height ?? 180,
+        };
+      }
+      // The song list floats over the panel's video: the embed is cut where it lies.
+      const list = showOnTv ? undefined : songListRef.current?.getBoundingClientRect();
+      const clip = list && slot ? Math.max(0, Math.min(slot.height, list.bottom - slot.top)) : 0;
+      if (
+        sameBox(box, lastBox) &&
+        showOnTv === lastOnTv &&
+        v.isEditMode === lastEdit &&
+        clip === lastClip
+      ) {
+        return;
+      }
+      lastBox = box;
+      lastOnTv = showOnTv;
+      lastEdit = v.isEditMode;
+      lastClip = clip;
+      frame.style.clipPath = clip > 0 ? `inset(${clip}px 0 0 0)` : '';
+      frame.style.left = `${box.left}px`;
+      frame.style.top = `${box.top}px`;
+      frame.style.width = `${box.width}px`;
+      frame.style.height = `${box.height}px`;
+      // On the TV: among the office's own drawings (under the labels and every
+      // panel); in the panel: over it.
+      frame.style.zIndex = showOnTv ? '0' : '21';
+      frame.style.pointerEvents = showOnTv && v.isEditMode ? 'none' : '';
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [officeState, panRef, embedUrl]);
+
   return (
     <>
+      <span ref={markerRef} className="absolute w-0 h-0" aria-hidden="true" />
       {/* Hidden, not unmounted: the embed keeps playing while the panel is shut.
           inert while hidden: Tab must not land in a field nobody can see. */}
       <div
@@ -354,6 +535,20 @@ export function MediaPlayer() {
               </Button>
             </>
           )}
+          {isYouTube && hasTv && (
+            <Button
+              type="button"
+              size="icon_lg"
+              variant={onTv ? 'active' : 'default'}
+              aria-label="Play on the karaoke TV"
+              aria-pressed={onTv}
+              title={onTv ? 'On the karaoke TV: play it here instead' : 'Play it on the karaoke TV'}
+              onClick={toggleOnTv}
+              className="shadow-pixel"
+            >
+              <PixelIcon name="tv" />
+            </Button>
+          )}
           {current && (
             <Button
               type="button"
@@ -370,7 +565,7 @@ export function MediaPlayer() {
             height, and a list taking room of its own squeezes the frame. */}
         {ytPlaylist && showSongs && (
           <div className="relative h-0 shrink-0 z-10">
-            <div className="absolute inset-x-0 top-0">
+            <div ref={songListRef} className="absolute inset-x-0 top-0">
               <SongList songs={yt.songs} playing={yt.songIndex} />
             </div>
           </div>
@@ -432,22 +627,26 @@ export function MediaPlayer() {
             </button>
           </p>
         )}
-        {current ? (
-          <iframe
-            key={embedUrl}
-            src={embedUrl}
-            onLoad={(e) => {
-              if (current.link.service === 'youtube') {
-                youtubeBridge.attach(e.currentTarget, current.link.listId !== undefined);
-              }
+        {current && onTvNow ? (
+          <p className="px-6 pb-6 text-xs text-text-muted">
+            Playing on the karaoke TV.{' '}
+            <button
+              type="button"
+              onClick={toggleOnTv}
+              className="underline text-accent-bright bg-transparent border-0 p-0 cursor-pointer"
+            >
+              Play it here instead
+            </button>
+          </p>
+        ) : current ? (
+          // The video's place in the panel: the embed (below) is laid over it.
+          <div
+            ref={slotRef}
+            style={{
+              width: frameWidth,
+              height: fillsPanel ? undefined : mediaFrameHeight(current.link, frameWidth),
             }}
-            title={current.link.service === 'spotify' ? 'Spotify player' : 'YouTube player'}
-            width={frameWidth}
-            height={fillsPanel ? undefined : mediaFrameHeight(current.link, frameWidth)}
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-            className={`block border-0 ${fillsPanel ? 'flex-1 min-h-0' : ''}`}
+            className={`block shrink-0 ${fillsPanel ? 'flex-1 min-h-0' : ''}`}
           />
         ) : (
           <p className="px-6 pb-6 text-xs text-text-muted">
@@ -456,6 +655,26 @@ export function MediaPlayer() {
           </p>
         )}
       </div>
+      {/* The embed itself: one element, never moved in the page (that would
+          reload it), placed every frame over the TV's screen or the panel's slot. */}
+      {current && (
+        <iframe
+          ref={frameRef}
+          key={embedUrl}
+          src={embedUrl}
+          onLoad={(e) => {
+            if (current.link.service === 'youtube') {
+              youtubeBridge.attach(e.currentTarget, current.link.listId !== undefined);
+            }
+          }}
+          title={current.link.service === 'spotify' ? 'Spotify player' : 'YouTube player'}
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          style={{ left: -9999, top: 0 }}
+          className="absolute block border-0"
+        />
+      )}
       {/* The button: top-right, left of the agent card column (which overlays the office's right edge). */}
       <Button
         size="icon_lg"

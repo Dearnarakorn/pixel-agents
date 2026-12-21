@@ -1,0 +1,14 @@
+{
+  "id": "PA_TV",
+  "name": "Karaoke TV",
+  "category": "decor",
+  "type": "asset",
+  "file": "PA_TV.png",
+  "width": 80,
+  "height": 48,
+  "footprintW": 5,
+  "footprintH": 3,
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 2
+}

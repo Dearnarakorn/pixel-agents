@@ -60,6 +60,7 @@ import {
   updateCharacter,
   updateHelper,
 } from './characters.js';
+import { setDanceLayout } from './dance.js';
 import {
   besideTiles,
   deskTileOf,
@@ -212,6 +213,7 @@ export class OfficeState {
 
   constructor(layout?: OfficeLayout) {
     this.layout = layout || createDefaultLayout();
+    setDanceLayout(this.layout);
     this.tileMap = layoutToTileMap(this.layout);
     this.seats = layoutToSeats(this.layout.furniture);
     this.seatWorkstations = pairWorkstations(this.seats, this.layout.furniture, getCatalogEntry);
@@ -226,6 +228,7 @@ export class OfficeState {
    *  @param shift Optional pixel shift to apply when grid expands left/up */
   rebuildFromLayout(layout: OfficeLayout, shift?: { col: number; row: number }): void {
     this.layout = layout;
+    setDanceLayout(layout);
     this.tileMap = layoutToTileMap(layout);
     this.seats = layoutToSeats(layout.furniture);
     this.seatWorkstations = pairWorkstations(this.seats, layout.furniture, getCatalogEntry);

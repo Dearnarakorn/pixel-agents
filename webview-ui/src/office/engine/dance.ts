@@ -1,0 +1,77 @@
+/**
+ * The karaoke room's dancing: while music plays (the YouTube player or the
+ * office radio), cats in the Area named KARAOKE_AREA_LABEL that are not walking
+ * or working hop on the beat, and now and then a note floats up from them.
+ *
+ * DOM-free. The music side reports in with setMusicPlaying; the office
+ * reports its layout with setDanceLayout; the renderer asks per cat.
+ */
+
+import {
+  DANCE_BEAT_SEC,
+  DANCE_HOP_PX,
+  DANCE_NOTE_CYCLE_SEC,
+  DANCE_NOTE_RISE_PX,
+  DANCE_NOTE_SHOW_SHARE,
+  KARAOKE_AREA_LABEL,
+} from '../../constants.js';
+import { type OfficeLayout, TILE_SIZE } from '../types.js';
+
+let musicPlaying = false;
+let floor: { cols: number; tiles: ReadonlySet<number> } | null = null;
+
+/** Music on or off (either player). */
+export function setMusicPlaying(playing: boolean): void {
+  musicPlaying = playing;
+}
+
+export function isMusicPlaying(): boolean {
+  return musicPlaying;
+}
+
+/** The tiles of the karaoke Area (its label, any case), or none. */
+export function setDanceLayout(layout: OfficeLayout): void {
+  const label = KARAOKE_AREA_LABEL.toLowerCase();
+  const tiles = new Set<number>();
+  layout.areaTiles?.forEach((a, i) => {
+    if (a && a.toLowerCase() === label) tiles.add(i);
+  });
+  floor = tiles.size > 0 ? { cols: layout.cols, tiles } : null;
+}
+
+/** Whether a point (world px) is on the karaoke Area's floor. */
+function onDanceFloor(x: number, y: number): boolean {
+  if (!floor) return false;
+  const col = Math.floor(x / TILE_SIZE);
+  const row = Math.floor(y / TILE_SIZE);
+  if (col < 0 || col >= floor.cols || row < 0) return false;
+  return floor.tiles.has(row * floor.cols + col);
+}
+
+/** Whether a cat at (x, y) dances now: music on, on the karaoke floor, at rest. */
+export function dances(x: number, y: number, atRest: boolean): boolean {
+  return musicPlaying && atRest && onDanceFloor(x, y);
+}
+
+/** How high (sprite px) a dancing cat is off the ground now: a hop per beat. */
+export function hopPx(nowSec: number): number {
+  const phase = (nowSec / DANCE_BEAT_SEC) % 1;
+  return Math.round(Math.sin(phase * Math.PI) * DANCE_HOP_PX);
+}
+
+/** The note over a dancing cat now: its rise (sprite px) and how faded (1 = solid),
+ *  or null between notes. Each cat's notes are offset by its id. */
+export function notePhase(
+  nowSec: number,
+  seed: number,
+): { rise: number; alpha: number; side: number } | null {
+  const t = (nowSec / DANCE_NOTE_CYCLE_SEC + (Math.abs(seed) * 0.37) % 1) % 1;
+  if (t > DANCE_NOTE_SHOW_SHARE) return null;
+  const k = t / DANCE_NOTE_SHOW_SHARE;
+  const cycle = Math.floor(nowSec / DANCE_NOTE_CYCLE_SEC + (Math.abs(seed) * 0.37) % 1);
+  return {
+    rise: Math.round(k * DANCE_NOTE_RISE_PX),
+    alpha: k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3,
+    side: (cycle + seed) % 2 === 0 ? -1 : 1,
+  };
+}

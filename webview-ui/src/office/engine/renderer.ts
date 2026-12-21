@@ -23,6 +23,11 @@ import {
   CAT_POOF_Z_LIFT,
   CHARACTER_SITTING_OFFSET_PX,
   CHARACTER_Z_SORT_OFFSET,
+  DANCE_NOTE_COLORS,
+  DANCE_NOTE_HEAD_GAP_PX,
+  DANCE_NOTE_OUTLINE_COLOR,
+  DANCE_NOTE_SIDE_PX,
+  DANCE_NOTE_Z_LIFT,
   DELETE_BUTTON_BG,
   DELETE_BUTTON_HOVER_BG,
   FALLBACK_FLOOR_COLOR,
@@ -80,6 +85,7 @@ import { getWallInstances, hasWallSprites, wallColorToHex } from '../wallTiles.j
 import { catSideSeatSink, catSideSitZ, catSitsOnFloor } from './catBehaviour.js';
 import { type CatPuff, catPoofProgress, catPoofPuffs } from './catHeavy.js';
 import { getCharacterSprite } from './characters.js';
+import { dances, hopPx, notePhase } from './dance.js';
 import { MAIL_ENVELOPE, MAIL_NOTE, mailPoint } from './mail.js';
 import { renderMatrixEffect } from './matrixEffect.js';
 import { getPetSpriteData } from './petEntity.js';
@@ -418,9 +424,18 @@ export function renderScene(
         : catSitsOnFloor(ch)
           ? CAT_FLOOR_SIT_OFFSET_PX
           : 0;
+    // In the karaoke room while music plays, a cat at rest hops on the beat.
+    const atRest =
+      ch.state !== CharacterState.WALK &&
+      !(ch.state === CharacterState.TYPE && ch.isActive) &&
+      !ch.isSubagent &&
+      !ch.matrixEffect;
+    const dancing = dances(ch.x, ch.y, atRest);
+    const nowSec = performance.now() / 1000;
+    const hop = dancing ? hopPx(nowSec) : 0;
     // Anchor at bottom-center of character — round to integer device pixels
     const drawX = Math.round(offsetX + ch.x * zoom - cached.width / 2);
-    const drawY = Math.round(offsetY + (ch.y + sittingOffset) * zoom - cached.height);
+    const drawY = Math.round(offsetY + (ch.y + sittingOffset - hop) * zoom - cached.height);
 
     // Sort characters by bottom of their tile (not center) so they render
     // in front of same-row furniture (e.g. chairs) but behind furniture
@@ -489,6 +504,20 @@ export function renderScene(
         c.restore();
       },
     });
+
+    // A dancing cat's music note, floating up beside its head.
+    const note = dancing ? notePhase(nowSec, ch.id) : null;
+    if (note) {
+      const headY = ch.y + sittingOffset - hop - spriteData.length;
+      const nx = offsetX + (ch.x + note.side * DANCE_NOTE_SIDE_PX - 2) * zoom;
+      const ny = offsetY + (headY + DANCE_NOTE_HEAD_GAP_PX - note.rise) * zoom;
+      const color = DANCE_NOTE_COLORS[Math.abs(ch.id) % DANCE_NOTE_COLORS.length];
+      const alpha = note.alpha;
+      drawables.push({
+        zY: charZY + DANCE_NOTE_Z_LIFT,
+        draw: (c) => drawDanceNote(c, nx, ny, zoom, color, alpha),
+      });
+    }
 
     // A cat changing shape (slim ↔ heavy) does it behind a puff of smoke, drawn over it.
     const poof = catPoofProgress(ch);
@@ -597,6 +626,46 @@ function drawCatPoof(
   for (const p of puffs) disc(p, p.r);
   c.fillStyle = CAT_POOF_FILL;
   for (const p of puffs) if (p.r > 1) disc(p, p.r - 1);
+  c.restore();
+}
+
+/** A dancing cat's eighth note, 4x5 sprite px from (x, y), with a dark rim. */
+const DANCE_NOTE = ['..##', '..#.', '..#.', '###.', '##..'];
+
+function drawDanceNote(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  zoom: number,
+  color: string,
+  alpha: number,
+): void {
+  c.save();
+  c.globalAlpha = alpha;
+  const px = (fill: string, dx: number, dy: number) => {
+    c.fillStyle = fill;
+    DANCE_NOTE.forEach((row, r) => {
+      for (let col = 0; col < row.length; col++) {
+        if (row[col] === '#') {
+          c.fillRect(
+            Math.round(x + (col + dx) * zoom),
+            Math.round(y + (r + dy) * zoom),
+            zoom,
+            zoom,
+          );
+        }
+      }
+    });
+  };
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ]) {
+    px(DANCE_NOTE_OUTLINE_COLOR, dx, dy);
+  }
+  px(color, 0, 0);
   c.restore();
 }
 

@@ -1,0 +1,33 @@
+{
+  "id": "PA_BEANBAG_PINK",
+  "name": "Beanbag (pink)",
+  "category": "chairs",
+  "type": "group",
+  "groupType": "rotation",
+  "rotationScheme": "2-way",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "members": [
+    {
+      "type": "asset",
+      "id": "PA_BEANBAG_PINK_FRONT",
+      "file": "PA_BEANBAG_PINK_FRONT.png",
+      "width": 16,
+      "height": 16,
+      "footprintW": 1,
+      "footprintH": 1,
+      "orientation": "front"
+    },
+    {
+      "type": "asset",
+      "id": "PA_BEANBAG_PINK_BACK",
+      "file": "PA_BEANBAG_PINK_BACK.png",
+      "width": 16,
+      "height": 16,
+      "footprintW": 1,
+      "footprintH": 1,
+      "orientation": "back"
+    }
+  ]
+}

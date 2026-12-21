@@ -1,0 +1,14 @@
+{
+  "id": "PA_DRINK_TABLE",
+  "name": "Drinks table",
+  "category": "decor",
+  "type": "asset",
+  "file": "PA_DRINK_TABLE.png",
+  "width": 16,
+  "height": 16,
+  "footprintW": 1,
+  "footprintH": 1,
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0
+}

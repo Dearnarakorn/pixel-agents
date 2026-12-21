@@ -305,6 +305,34 @@ export const MEDIA_PLAYER_MIN_WIDTH_PX = 240;
 export const MEDIA_PLAYER_MIN_HEIGHT_PX = 120;
 /** The player's spot and size once moved or resized (x, y, w, h), per browser. */
 export const MEDIA_PLAYER_RECT_STORAGE_KEY = 'pixel-agents.mediaPlayerRect';
+/** Whether a YouTube video plays on the karaoke TV (when the office has one) or in the panel, per browser. */
+export const MEDIA_ON_TV_STORAGE_KEY = 'pixel-agents.mediaOnTv';
+
+// ── Karaoke room ─────────────────────────────────────────────
+/** The karaoke TV's furniture type: a YouTube video is laid over its screen. */
+export const KARAOKE_TV_TYPE = 'PA_TV';
+/** The TV's screen inside its sprite (sprite px): keep in step with scripts/cat-art/make_karaoke_assets.py. */
+export const TV_SCREEN_RECT = { x: 5, y: 8, w: 70, h: 36 } as const;
+/** The Area whose cats dance while music plays (matched in any case). */
+export const KARAOKE_AREA_LABEL = 'Karaoke';
+/** One hop per beat (s): 120 beats a minute. */
+export const DANCE_BEAT_SEC = 0.5;
+/** How high a dancing cat hops (sprite px). */
+export const DANCE_HOP_PX = 2;
+/** A note floats up from a dancing cat once per cycle (s), visible for this share of it. */
+export const DANCE_NOTE_CYCLE_SEC = 2.4;
+export const DANCE_NOTE_SHOW_SHARE = 0.55;
+/** How far a note rises (sprite px) before it fades. */
+export const DANCE_NOTE_RISE_PX = 10;
+/** The notes' colours, picked per cat. */
+export const DANCE_NOTE_COLORS: readonly string[] = ['#ff78be', '#6eecff', '#ffe26e'];
+export const DANCE_NOTE_OUTLINE_COLOR = '#1c1622';
+/** Where a note starts: this far left or right of the cat's middle (sprite px), and
+ *  this far below the top of its sprite (a cat's sprite has empty rows over its ears). */
+export const DANCE_NOTE_SIDE_PX = 6;
+export const DANCE_NOTE_HEAD_GAP_PX = 8;
+/** A note sorts just in front of its cat. */
+export const DANCE_NOTE_Z_LIFT = 0.2;
 /** Work board: how many pixel blocks a task's progress bar is drawn with (10 % each). */
 export const PROGRESS_BLOCKS = 10;
 /** Work board panel: left edge (beside the zoom buttons, like the overview). */
@@ -419,6 +447,8 @@ export const CAT_INTEREST_TYPES: readonly string[] = [
   'PA_FLOOR_LAMP',
   'PA_NIGHTSTAND_LAMP',
   'PA_WARDROBE',
+  'PA_TV',
+  'PA_MIC_STAND',
   'CAT_TOY',
 ];
 /** Cat theme floor toys (layout/catToys.ts): the type a toy goes by (cat spots), the

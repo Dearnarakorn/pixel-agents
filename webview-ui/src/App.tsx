@@ -667,7 +667,14 @@ function App() {
           {!isMobile && boardOpen && board !== undefined && <BoardPanel />}
 
           {/* YouTube / Spotify mini player, top-right (a browser can load other sites; VS Code's webview can't). */}
-          {isBrowserRuntime && !isMobile && <MediaPlayer />}
+          {isBrowserRuntime && !isMobile && (
+            <MediaPlayer
+              officeState={officeState}
+              zoom={editor.zoom}
+              panRef={editor.panRef}
+              isEditMode={editor.isEditMode}
+            />
+          )}
 
           {/* The boss's view of every agent, beside the zoom buttons. */}
           {!isMobile && overviewOpen && (

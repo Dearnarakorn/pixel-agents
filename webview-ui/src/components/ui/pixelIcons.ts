@@ -295,6 +295,17 @@ export const ICONS = {
     '........',
     '........',
   ],
+  // Play the video on the karaoke TV: a screen with cat ears.
+  tv: [
+    '#......#',
+    '##....##',
+    '########',
+    '#......#',
+    '#......#',
+    '#......#',
+    '########',
+    '..#..#..',
+  ],
   // The office radio's volume: a speaker with two sound waves, and muted.
   speaker: [
     '...#....',
