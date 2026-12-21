@@ -15,10 +15,12 @@ import {
   DANCE_NOTE_SHOW_SHARE,
   KARAOKE_AREA_LABEL,
 } from '../../constants.js';
+import { getCatalogEntry } from '../layout/furnitureCatalog.js';
 import { type OfficeLayout, TILE_SIZE } from '../types.js';
 
 let musicPlaying = false;
-let floor: { cols: number; tiles: ReadonlySet<number> } | null = null;
+let floor: { cols: number; tiles: ReadonlySet<number>; hidden: ReadonlySet<number> } | null =
+  null;
 
 /** Music on or off (either player). */
 export function setMusicPlaying(playing: boolean): void {
@@ -29,14 +31,32 @@ export function isMusicPlaying(): boolean {
   return musicPlaying;
 }
 
-/** The tiles of the karaoke Area (its label, any case), or none. */
+/** The tiles of the karaoke Area (its label, any case), or none; and which of
+ *  them lie behind furniture (its background rows: walkable, but whoever stands
+ *  there is hidden, e.g. behind the TV). */
 export function setDanceLayout(layout: OfficeLayout): void {
   const label = KARAOKE_AREA_LABEL.toLowerCase();
   const tiles = new Set<number>();
   layout.areaTiles?.forEach((a, i) => {
     if (a && a.toLowerCase() === label) tiles.add(i);
   });
-  floor = tiles.size > 0 ? { cols: layout.cols, tiles } : null;
+  const hidden = new Set<number>();
+  for (const item of layout.furniture) {
+    const entry = getCatalogEntry(item.type);
+    const rows = entry?.backgroundTiles ?? 0;
+    if (!entry || rows <= 0 || entry.canPlaceOnWalls) continue;
+    for (let r = item.row; r < item.row + rows; r++) {
+      for (let c = item.col; c < item.col + entry.footprintW; c++) {
+        hidden.add(r * layout.cols + c);
+      }
+    }
+  }
+  floor = tiles.size > 0 ? { cols: layout.cols, tiles, hidden } : null;
+}
+
+/** Whether a tile is on the karaoke floor in plain view: somewhere to go and dance. */
+export function karaokeSpot(col: number, row: number): boolean {
+  return onKaraokeTile(col, row) && !floor?.hidden.has(row * floor.cols + col);
 }
 
 /** Whether a tile is on the karaoke Area's floor. */

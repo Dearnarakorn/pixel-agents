@@ -40,6 +40,11 @@ const YOUTUBE_HOSTS = new Set([
   'www.youtube-nocookie.com',
 ]);
 
+/** Whether `id` is a YouTube video id (11 characters of its alphabet). */
+export function isYouTubeVideoId(id: string): boolean {
+  return VIDEO_ID.test(id);
+}
+
 /** "90", "90s", "1m30s", "1h2m3s" → seconds; undefined when unreadable. */
 function seconds(value: string | null): number | undefined {
   if (!value) return undefined;

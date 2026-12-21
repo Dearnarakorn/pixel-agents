@@ -38,7 +38,7 @@ import {
   pickCatSpot,
 } from './catBehaviour.js';
 import { catHeavyPace, tickCatShape } from './catHeavy.js';
-import { isMusicPlaying, onKaraokeTile } from './dance.js';
+import { isMusicPlaying, karaokeSpot, onKaraokeTile } from './dance.js';
 import { tickMail } from './mail.js';
 
 /** Whether a tool should show the reading animation (vs typing). Taxonomy comes
@@ -724,7 +724,8 @@ function karaokePull(
   blockedTiles: Set<string>,
 ): boolean {
   if (!isMusicPlaying() || ch.inBed) return false;
-  if (onKaraokeTile(ch.tileCol, ch.tileRow)) {
+  // In the room in plain view (not hidden behind the TV): stay a while longer.
+  if (karaokeSpot(ch.tileCol, ch.tileRow)) {
     if (Math.random() >= KARAOKE_STAY_CHANCE) return false;
     if (cat) {
       ch.catSitSec = randomRange(KARAOKE_DANCE_SEC[0], KARAOKE_DANCE_SEC[1]);
@@ -737,7 +738,7 @@ function karaokePull(
   }
   if (Math.random() >= KARAOKE_PULL_CHANCE) return false;
   const free = walkableTiles
-    .filter((t) => onKaraokeTile(t.col, t.row))
+    .filter((t) => karaokeSpot(t.col, t.row))
     .map((t): CatSpot => ({ col: t.col, row: t.row, dir: Direction.UP }))
     .filter((s) => !cat || !cat.taken(s));
   if (free.length === 0) return false;

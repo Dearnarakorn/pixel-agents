@@ -10,9 +10,12 @@
 import { useSyncExternalStore } from 'react';
 
 import {
+  MEDIA_LINK_STORAGE_KEY,
   YOUTUBE_EMBED_ORIGIN,
   YOUTUBE_HANDSHAKE_MS as HANDSHAKE_MS,
   YOUTUBE_HANDSHAKE_TRIES as HANDSHAKE_TRIES,
+  YOUTUBE_RESUME_END_SEC,
+  YOUTUBE_RESUME_SAVE_MS,
   YOUTUBE_SHUFFLE_STORAGE_KEY,
 } from '../constants.js';
 import { officeRadio } from '../music/musicEngine.js';
@@ -23,6 +26,7 @@ import {
   youTubeCommand,
   YT_ENDED,
 } from './youtubeMessages.js';
+import { storeResume } from './youtubeResume.js';
 import { noteYouTubeTitle } from './youtubeTitles.js';
 
 export interface YouTubeState {
@@ -86,6 +90,10 @@ class YouTubeBridge {
   /** Set by a shuffle toggle: the order the embed still reports until the next
    *  song starts (ignored until then), and the video playing at the toggle. */
   private staleOrder: { order: string; videoId: string | undefined } | null = null;
+  /** The embed opened at a saved resume point: shuffle on load keeps its song. */
+  private resumed = false;
+  /** When the resume point was last written (ms since the epoch). */
+  private lastResumeSave = 0;
 
   constructor() {
     window.addEventListener('message', this.onMessage);
@@ -107,14 +115,17 @@ class YouTubeBridge {
   };
   getState = (): YouTubeState => this.state;
 
-  /** The embed's iframe has loaded: start the handshake. */
-  attach(frame: HTMLIFrameElement, playlist: boolean): void {
+  /** The embed's iframe has loaded: start the handshake. `resumed`: it opened
+   *  at a saved resume point (youtubeResume.ts), which a shuffle must not skip. */
+  attach(frame: HTMLIFrameElement, playlist: boolean, resumed = false): void {
     this.frame = frame;
     this.lastPlayerState = undefined;
     this.currentTime = 0;
     this.duration = 0;
     this.videoId = undefined;
     this.staleOrder = null;
+    this.resumed = resumed;
+    this.lastResumeSave = 0;
     const shuffle = playlist && savedShuffle();
     this.shufflePending = shuffle;
     this.set({ ...IDLE, playlist, shuffle });
@@ -233,15 +244,18 @@ class YouTubeBridge {
     if (this.shufflePending && info.playlist) {
       // The saved (or early) shuffle choice: shuffle, then move on so the first
       // song heard comes from the shuffled order, not always the list's first.
+      // A resumed embed keeps the song it reopened at: the shuffle only changes
+      // what comes after it.
       this.shufflePending = false;
       this.post('setShuffle', [true]);
-      this.post('nextVideo');
+      if (!this.resumed) this.post('nextVideo');
     }
     if (info.volume !== undefined) next.volume = info.volume / 100;
     if (info.muted !== undefined) next.muted = info.muted;
     if (info.duration !== undefined) this.duration = info.duration;
     if (info.currentTime !== undefined) this.currentTime = info.currentTime;
     if (this.duration > 0) next.progress = Math.min(1, this.currentTime / this.duration);
+    this.saveResume();
     if (info.state !== undefined && info.state !== this.lastPlayerState) {
       this.lastPlayerState = info.state;
       const sounding = isYouTubeSounding(info.state);
@@ -255,6 +269,26 @@ class YouTubeBridge {
     }
     this.set(next);
   };
+
+  /** Where the embed is now, for a reload to reopen at (youtubeResume.ts):
+   *  at most every YOUTUBE_RESUME_SAVE_MS, and only once the video and second
+   *  are known. Near a video's end it saves its start (the next play starts over). */
+  private saveResume(): void {
+    if (!this.videoId || this.currentTime <= 0) return;
+    const now = Date.now();
+    if (now - this.lastResumeSave < YOUTUBE_RESUME_SAVE_MS) return;
+    this.lastResumeSave = now;
+    let link = '';
+    try {
+      link = window.localStorage.getItem(MEDIA_LINK_STORAGE_KEY) ?? '';
+    } catch {
+      return;
+    }
+    if (!link) return;
+    const nearEnd = this.duration > 0 && this.duration - this.currentTime < YOUTUBE_RESUME_END_SEC;
+    const time = nearEnd ? 0 : this.currentTime;
+    storeResume({ link: link.trim(), videoId: this.videoId, time });
+  }
 
   /** The playlist's last song ended: start it over like a radio, freshly
    *  shuffled when shuffle is on (YouTube stops at the end of the order, and a

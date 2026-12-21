@@ -32,6 +32,7 @@ import {
 } from './mediaHistory.js';
 import { mediaEmbedUrl, mediaFrameHeight, type MediaLink, parseMediaLink } from './mediaLink.js';
 import { useYouTube, youtubeBridge } from './youtubeBridge.js';
+import { resumedLink, savedResume, storeResume } from './youtubeResume.js';
 import { requestYouTubeTitles, useYouTubeTitles, youTubeTitle } from './youtubeTitles.js';
 
 /**
@@ -235,10 +236,17 @@ export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlay
   // A link handed over from 127.0.0.1 opens the panel, ready to press play.
   const [open, setOpen] = useState(handedOver);
   const [draft, setDraft] = useState(savedLink);
-  // What plays now, and whether the viewer just asked for it (autoplay).
-  const [current, setCurrent] = useState<{ link: MediaLink; autoplay: boolean } | null>(() => {
-    const link = parseMediaLink(savedLink());
-    return link ? { link, autoplay: false } : null;
+  // What plays now, and whether the viewer just asked for it (autoplay). The
+  // link restored from last time reopens where it was (a YouTube video and
+  // second, youtubeResume.ts), paused: a reload may not start sound by itself.
+  const [current, setCurrent] = useState<{
+    link: MediaLink;
+    autoplay: boolean;
+    resumed?: boolean;
+  } | null>(() => {
+    const text = savedLink();
+    const link = parseMediaLink(text);
+    return link ? { ...resumedLink(link, text, savedResume()), autoplay: false } : null;
   });
   const [error, setError] = useState(false);
   // Recent links (newest first), and whether their list is showing.
@@ -295,6 +303,7 @@ export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlay
 
   const stop = () => {
     setCurrent(null);
+    storeResume(null);
     try {
       window.localStorage.removeItem(MEDIA_LINK_STORAGE_KEY);
     } catch {
@@ -666,7 +675,11 @@ export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlay
           src={embedUrl}
           onLoad={(e) => {
             if (current.link.service === 'youtube') {
-              youtubeBridge.attach(e.currentTarget, current.link.listId !== undefined);
+              youtubeBridge.attach(
+                e.currentTarget,
+                current.link.listId !== undefined,
+                current.resumed === true,
+              );
             }
           }}
           title={current.link.service === 'spotify' ? 'Spotify player' : 'YouTube player'}

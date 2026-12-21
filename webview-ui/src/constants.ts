@@ -305,6 +305,12 @@ export const MEDIA_PLAYER_MIN_WIDTH_PX = 240;
 export const MEDIA_PLAYER_MIN_HEIGHT_PX = 120;
 /** The player's spot and size once moved or resized (x, y, w, h), per browser. */
 export const MEDIA_PLAYER_RECT_STORAGE_KEY = 'pixel-agents.mediaPlayerRect';
+/** Where the YouTube embed was (link, video, second), so a reload reopens there. */
+export const YOUTUBE_RESUME_STORAGE_KEY = 'pixel-agents.youtubeResume';
+/** How often (ms) that resume point is written while the embed reports. */
+export const YOUTUBE_RESUME_SAVE_MS = 2000;
+/** Within this many seconds of a video's end, the resume point is its start. */
+export const YOUTUBE_RESUME_END_SEC = 5;
 /** Whether a YouTube video plays on the karaoke TV (when the office has one) or in the panel, per browser. */
 export const MEDIA_ON_TV_STORAGE_KEY = 'pixel-agents.mediaOnTv';
 

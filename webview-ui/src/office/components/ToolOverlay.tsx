@@ -22,6 +22,7 @@ import {
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
 import { ContextBar } from '../ContextBar.js';
 import { contextLeft } from '../contextGauge.js';
+import { isMusicPlaying, onKaraokeTile } from '../engine/dance.js';
 import type { OfficeState } from '../engine/officeState.js';
 import { overlayProjection } from '../projection.js';
 import { getCachedSprite } from '../sprites/spriteCache.js';
@@ -310,8 +311,12 @@ export function ToolOverlay({
         // Asleep and not pointed at: no label at all, the canvas draws a z
         // floating up from it instead. Beds stand close together, and full
         // labels (name, folder, gauge) piled into one another over them.
-        const dozing = activityText === SLEEPING_ACTIVITY_TEXT && !isSelected && !isHovered;
-        if (dozing) {
+        // Likewise one idling in the karaoke room while music plays: its notes say
+        // so, and labels there would cover the TV.
+        const partying =
+          !ch.isActive && isMusicPlaying() && onKaraokeTile(ch.tileCol, ch.tileRow);
+        const dozing = activityText === SLEEPING_ACTIVITY_TEXT;
+        if ((dozing || partying) && !isSelected && !isHovered) {
           return (
             <Fragment key={id}>
               {bubbleNode}
