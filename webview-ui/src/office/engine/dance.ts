@@ -39,13 +39,16 @@ export function setDanceLayout(layout: OfficeLayout): void {
   floor = tiles.size > 0 ? { cols: layout.cols, tiles } : null;
 }
 
-/** Whether a point (world px) is on the karaoke Area's floor. */
-function onDanceFloor(x: number, y: number): boolean {
+/** Whether a tile is on the karaoke Area's floor. */
+export function onKaraokeTile(col: number, row: number): boolean {
   if (!floor) return false;
-  const col = Math.floor(x / TILE_SIZE);
-  const row = Math.floor(y / TILE_SIZE);
   if (col < 0 || col >= floor.cols || row < 0) return false;
   return floor.tiles.has(row * floor.cols + col);
+}
+
+/** Whether a point (world px) is on the karaoke Area's floor. */
+function onDanceFloor(x: number, y: number): boolean {
+  return onKaraokeTile(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
 }
 
 /** Whether a cat at (x, y) dances now: music on, on the karaoke floor, at rest. */

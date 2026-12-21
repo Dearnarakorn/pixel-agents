@@ -333,6 +333,17 @@ export const DANCE_NOTE_SIDE_PX = 6;
 export const DANCE_NOTE_HEAD_GAP_PX = 8;
 /** A note sorts just in front of its cat. */
 export const DANCE_NOTE_Z_LIFT = 0.2;
+/** While music plays: the chance an idle character, when its wander pause ends,
+ *  heads for a free tile in the karaoke room. */
+export const KARAOKE_PULL_CHANCE = 0.7;
+/** While music plays: the chance a character already in the karaoke room stays
+ *  for another round instead of wandering off. */
+export const KARAOKE_STAY_CHANCE = 0.75;
+/** Seconds a cat sits and dances in the karaoke room per round. */
+export const KARAOKE_DANCE_SEC: readonly [number, number] = [10, 25];
+/** While music plays, a chair rest outside the karaoke room is cut to this many
+ *  seconds, so resting characters get up and join in soon. */
+export const KARAOKE_SEAT_REST_SEC: readonly [number, number] = [4, 20];
 /** Work board: how many pixel blocks a task's progress bar is drawn with (10 % each). */
 export const PROGRESS_BLOCKS = 10;
 /** Work board panel: left edge (beside the zoom buttons, like the overview). */

@@ -8,6 +8,10 @@ import {
   DEFAULT_MAX_CONTEXT_TOKENS,
   HELPER_FOLLOW_RADIUS_TILES,
   HELPER_STAND_UP_DELAY_SEC,
+  KARAOKE_DANCE_SEC,
+  KARAOKE_PULL_CHANCE,
+  KARAOKE_SEAT_REST_SEC,
+  KARAOKE_STAY_CHANCE,
   SEAT_REST_MAX_SEC,
   SEAT_REST_MIN_SEC,
   SLEEPING_SEAT_TIMER_SEC,
@@ -34,6 +38,7 @@ import {
   pickCatSpot,
 } from './catBehaviour.js';
 import { catHeavyPace, tickCatShape } from './catHeavy.js';
+import { isMusicPlaying, onKaraokeTile } from './dance.js';
 import { tickMail } from './mail.js';
 
 /** Whether a tool should show the reading animation (vs typing). Taxonomy comes
@@ -155,6 +160,16 @@ export function updateCharacter(
           ch.seatTimer = 0;
           break;
         }
+        // Music on: a long rest in a chair outside the karaoke room is cut short,
+        // so the character gets up soon and may join in (karaokePull).
+        if (
+          isMusicPlaying() &&
+          !ch.inBed &&
+          ch.seatTimer > KARAOKE_SEAT_REST_SEC[1] &&
+          !onKaraokeTile(ch.tileCol, ch.tileRow)
+        ) {
+          ch.seatTimer = randomRange(KARAOKE_SEAT_REST_SEC[0], KARAOKE_SEAT_REST_SEC[1]);
+        }
         if (ch.seatTimer > 0) {
           ch.seatTimer -= dt;
           break;
@@ -249,6 +264,11 @@ export function updateCharacter(
       // Countdown wander timer
       ch.wanderTimer -= dt;
       if (ch.wanderTimer <= 0) {
+        // Music on: off to the karaoke room, or stay there a while longer.
+        if (karaokePull(ch, cat, walkableTiles, tileMap, blockedTiles)) {
+          ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
+          break;
+        }
         // Check if we've wandered enough — return to seat for a rest
         if (ch.wanderCount >= ch.wanderLimit && ch.seatId) {
           const seat = seats.get(ch.seatId);
@@ -680,6 +700,53 @@ function startCatErrand(
   ch.frameTimer = 0;
   if (errand === 'spot') ch.catSpot = target as CatSpot;
   if (errand === 'zoom') ch.speedMul = CAT_ZOOM_SPEED_MUL;
+  return true;
+}
+
+/**
+ * While music plays (dance.ts), an idle character whose wander pause ended may
+ * head for a free tile in the karaoke room, or, already there, stay another
+ * round: a cat sits facing the TV and dances (catSitSec), anyone else just
+ * stays put. False when there is no music, no karaoke room, or the dice say
+ * no; the caller then carries on as usual, so the room empties out on its own
+ * once the music stops.
+ */
+function karaokePull(
+  ch: Character,
+  cat: CatContext | null,
+  walkableTiles: Array<{ col: number; row: number }>,
+  tileMap: TileTypeVal[][],
+  blockedTiles: Set<string>,
+): boolean {
+  if (!isMusicPlaying() || ch.stayAtDesk || ch.inBed) return false;
+  if (onKaraokeTile(ch.tileCol, ch.tileRow)) {
+    if (Math.random() >= KARAOKE_STAY_CHANCE) return false;
+    if (cat) {
+      ch.catSitSec = randomRange(KARAOKE_DANCE_SEC[0], KARAOKE_DANCE_SEC[1]);
+      ch.catNap = false;
+      ch.dir = Direction.UP;
+      ch.frame = 0;
+      ch.frameTimer = 0;
+    }
+    return true;
+  }
+  if (Math.random() >= KARAOKE_PULL_CHANCE) return false;
+  const free = walkableTiles
+    .filter((t) => onKaraokeTile(t.col, t.row))
+    .map((t): CatSpot => ({ col: t.col, row: t.row, dir: Direction.UP }))
+    .filter((s) => !cat || !cat.taken(s));
+  if (free.length === 0) return false;
+  const target = free[Math.floor(Math.random() * free.length)];
+  const path = findPath(ch.tileCol, ch.tileRow, target.col, target.row, tileMap, blockedTiles);
+  if (path.length === 0) return false;
+  ch.path = path;
+  ch.moveProgress = 0;
+  ch.state = CharacterState.WALK;
+  ch.frame = 0;
+  ch.frameTimer = 0;
+  // A cat sits on arrival facing the TV (the WALK arrival branch).
+  if (cat) ch.catSpot = target;
+  ch.wanderCount++;
   return true;
 }
 
