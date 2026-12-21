@@ -3,18 +3,31 @@ import type { FloatingPanel } from './useFloatingPanel.js';
 /**
  * A floating panel's resize grips: the right edge (width), the bottom edge
  * (height) and the bottom-right corner (both, with a visible pixel grip).
- * Double-clicking the corner puts the panel back where it started.
+ * Double-clicking the corner puts the panel back where it started. With
+ * `widthOnly` (a panel sized by its contents for now) only the right edge.
  */
-export function PanelResizeHandles({ panel, label }: { panel: FloatingPanel; label: string }) {
+export function PanelResizeHandles({
+  panel,
+  label,
+  widthOnly = false,
+}: {
+  panel: FloatingPanel;
+  label: string;
+  widthOnly?: boolean;
+}) {
+  const widthHandle = (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Drag to change the ${label}'s width`}
+      onPointerDown={(e) => panel.startResize(e, { w: true, h: false })}
+      className="absolute top-0 -right-6 w-10 h-full z-10 cursor-ew-resize touch-none"
+    />
+  );
+  if (widthOnly) return widthHandle;
   return (
     <>
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={`Drag to change the ${label}'s width`}
-        onPointerDown={(e) => panel.startResize(e, { w: true, h: false })}
-        className="absolute top-0 -right-6 w-10 h-full z-10 cursor-ew-resize touch-none"
-      />
+      {widthHandle}
       <div
         role="separator"
         aria-orientation="horizontal"

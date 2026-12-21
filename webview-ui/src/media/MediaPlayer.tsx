@@ -444,8 +444,10 @@ export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlay
         aria-label="Media player"
         inert={!open}
         style={
+          // Playing on the TV, the panel holds only the link row and a line of
+          // text: it shrinks to them (the saved height returns with the video).
           open && rect
-            ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h }
+            ? { left: rect.x, top: rect.y, width: rect.w, height: onTvNow ? undefined : rect.h }
             : { left: -9999, top: 0, width: rect?.w ?? MEDIA_PLAYER_WIDTH_PX }
         }
         className={
@@ -454,7 +456,7 @@ export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlay
             : 'absolute opacity-0 pointer-events-none'
         }
       >
-        <PanelResizeHandles panel={panel} label="player" />
+        <PanelResizeHandles panel={panel} label="player" widthOnly={onTvNow} />
         {/* The grip: drag to move; its button hides the panel (the sound keeps going). */}
         <div
           onPointerDown={panel.startMove}
