@@ -272,6 +272,26 @@ export class OfficeState {
         const seat = this.seats.get(ch.seatId)!;
         if (!seat.assigned) {
           seat.assigned = true;
+          // Up and about on a tile the new layout still lets it stand on: stay
+          // there (a reload or a reconnect's resync must not warp everyone back
+          // to their chairs); it walks to its seat when it next needs it.
+          if (
+            ch.state !== CharacterState.TYPE &&
+            isWalkable(ch.tileCol, ch.tileRow, this.tileMap, this.blockedTiles)
+          ) {
+            const cx = ch.tileCol * TILE_SIZE + TILE_SIZE / 2;
+            const cy = ch.tileRow * TILE_SIZE + TILE_SIZE / 2;
+            ch.x = cx;
+            ch.y = cy;
+            ch.path = [];
+            ch.moveProgress = 0;
+            if (ch.state === CharacterState.WALK) {
+              ch.state = CharacterState.IDLE;
+              ch.frame = 0;
+              ch.frameTimer = 0;
+            }
+            continue;
+          }
           // Snap character to seat position
           ch.tileCol = seat.seatCol;
           ch.tileRow = seat.seatRow;
