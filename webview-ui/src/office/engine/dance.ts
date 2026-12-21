@@ -62,12 +62,13 @@ export function hopPx(nowSec: number): number {
   return Math.round(Math.sin(phase * Math.PI) * DANCE_HOP_PX);
 }
 
-/** The note over a dancing cat now: its rise (sprite px) and how faded (1 = solid),
- *  or null between notes. Each cat's notes are offset by its id. */
+/** The note over a dancing cat now: its rise (sprite px), how faded (1 = solid),
+ *  which side of the head, and which note of the cat's run it is (`count`, for
+ *  its colour), or null between notes. Each cat's notes are offset by its id. */
 export function notePhase(
   nowSec: number,
   seed: number,
-): { rise: number; alpha: number; side: number } | null {
+): { rise: number; alpha: number; side: number; count: number } | null {
   const t = (nowSec / DANCE_NOTE_CYCLE_SEC + (Math.abs(seed) * 0.37) % 1) % 1;
   if (t > DANCE_NOTE_SHOW_SHARE) return null;
   const k = t / DANCE_NOTE_SHOW_SHARE;
@@ -76,5 +77,6 @@ export function notePhase(
     rise: Math.round(k * DANCE_NOTE_RISE_PX),
     alpha: k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3,
     side: (cycle + seed) % 2 === 0 ? -1 : 1,
+    count: cycle,
   };
 }

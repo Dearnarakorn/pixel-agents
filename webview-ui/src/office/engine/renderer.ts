@@ -511,7 +511,8 @@ export function renderScene(
       const headY = ch.y + sittingOffset - hop - spriteData.length;
       const nx = offsetX + (ch.x + note.side * DANCE_NOTE_SIDE_PX - 2) * zoom;
       const ny = offsetY + (headY + DANCE_NOTE_HEAD_GAP_PX - note.rise) * zoom;
-      const color = DANCE_NOTE_COLORS[Math.abs(ch.id) % DANCE_NOTE_COLORS.length];
+      // Each new note takes the next colour (pink, cyan, yellow), staggered by cat.
+      const color = DANCE_NOTE_COLORS[(note.count + Math.abs(ch.id)) % DANCE_NOTE_COLORS.length];
       const alpha = note.alpha;
       drawables.push({
         zY: charZY + DANCE_NOTE_Z_LIFT,
