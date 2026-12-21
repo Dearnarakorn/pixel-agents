@@ -59,6 +59,23 @@ export function setDanceLayout(layout: OfficeLayout): void {
   floor = tiles.size > 0 ? { cols: layout.cols, tiles, hidden } : null;
 }
 
+/** Whether a character may stop on a tile: anywhere outside the karaoke room,
+ *  inside it only in plain view (karaokeSpot). */
+export function fineToStop(col: number, row: number): boolean {
+  return !onKaraokeTile(col, row) || karaokeSpot(col, row);
+}
+
+/** A random tile of `tiles` it is fine to stop on (a few tries), or undefined. */
+export function randomStopTile<T extends { col: number; row: number }>(
+  tiles: readonly T[],
+): T | undefined {
+  for (let i = 0; i < 8 && tiles.length > 0; i++) {
+    const t = tiles[Math.floor(Math.random() * tiles.length)];
+    if (fineToStop(t.col, t.row)) return t;
+  }
+  return undefined;
+}
+
 /** Whether a tile is on the karaoke floor in plain view: somewhere to go and dance. */
 export function karaokeSpot(col: number, row: number): boolean {
   return onKaraokeTile(col, row) && !floor?.hidden.has(row * floor.cols + col);

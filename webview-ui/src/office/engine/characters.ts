@@ -38,7 +38,7 @@ import {
   pickCatSpot,
 } from './catBehaviour.js';
 import { catHeavyPace, tickCatShape } from './catHeavy.js';
-import { isMusicPlaying, karaokeSpot, onKaraokeTile } from './dance.js';
+import { isMusicPlaying, karaokeSpot, onKaraokeTile, randomStopTile } from './dance.js';
 import { tickMail } from './mail.js';
 
 /** Whether a tool should show the reading animation (vs typing). Taxonomy comes
@@ -301,8 +301,9 @@ export function updateCharacter(
           ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
           break;
         }
-        if (walkableTiles.length > 0) {
-          const target = walkableTiles[Math.floor(Math.random() * walkableTiles.length)];
+        // Not against the karaoke room's wall or behind its furniture (fineToStop).
+        const target = randomStopTile(walkableTiles);
+        if (target) {
           const path = findPath(
             ch.tileCol,
             ch.tileRow,
@@ -692,8 +693,8 @@ function startCatErrand(
   let target: { col: number; row: number } | null = null;
   if (errand === 'spot') {
     target = pickCatSpot(ch, cat.spots, cat.taken);
-  } else if (errand === 'zoom' && walkableTiles.length > 0) {
-    target = walkableTiles[Math.floor(Math.random() * walkableTiles.length)];
+  } else if (errand === 'zoom') {
+    target = randomStopTile(walkableTiles) ?? null;
   }
   if (!target) return false;
   const path = findPath(ch.tileCol, ch.tileRow, target.col, target.row, tileMap, blockedTiles);
