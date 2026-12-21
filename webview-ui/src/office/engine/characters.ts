@@ -137,9 +137,12 @@ export function updateCharacter(
   tickMail(ch, dt);
   // Mail from someone in the office: go over and take it, then on as usual.
   if (ch.mailVisit && runMailVisit(ch, dt, tileMap, blockedTiles, cat !== null)) return;
+  // A team member with its own desk keeps to it, except while music plays: then
+  // it may join the karaoke room like anyone else (karaokePull).
+  const keepsDesk = ch.stayAtDesk && !isMusicPlaying();
   // Work, or the Office theme, ends any cat errand at once.
   if (
-    (ch.isActive || !cat || ch.stayAtDesk) &&
+    (ch.isActive || !cat || keepsDesk) &&
     (ch.catSitSec || ch.catSpot || (ch.speedMul ?? 1) !== 1)
   ) {
     clearCatErrand(ch);
@@ -156,7 +159,7 @@ export function updateCharacter(
       // If no longer active, stand up and start wandering (after seatTimer expires)
       if (!ch.isActive) {
         // A team member with its own desk stays in its chair.
-        if (ch.stayAtDesk && ch.seatId && !ch.inBed) {
+        if (keepsDesk && ch.seatId && !ch.inBed) {
           ch.seatTimer = 0;
           break;
         }
@@ -249,7 +252,7 @@ export function updateCharacter(
         break;
       }
       // A team member with its own desk goes back to it rather than wandering.
-      if (ch.stayAtDesk && ch.seatId) {
+      if (keepsDesk && ch.seatId) {
         const seat = seats.get(ch.seatId);
         if (seat && ch.tileCol === seat.seatCol && ch.tileRow === seat.seatRow) {
           ch.state = CharacterState.TYPE;
@@ -269,6 +272,8 @@ export function updateCharacter(
           ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
           break;
         }
+        // A team member not off to the karaoke room goes back to its desk, never wanders.
+        if (ch.stayAtDesk) ch.wanderCount = ch.wanderLimit;
         // Check if we've wandered enough — return to seat for a rest
         if (ch.wanderCount >= ch.wanderLimit && ch.seatId) {
           const seat = seats.get(ch.seatId);
@@ -718,7 +723,7 @@ function karaokePull(
   tileMap: TileTypeVal[][],
   blockedTiles: Set<string>,
 ): boolean {
-  if (!isMusicPlaying() || ch.stayAtDesk || ch.inBed) return false;
+  if (!isMusicPlaying() || ch.inBed) return false;
   if (onKaraokeTile(ch.tileCol, ch.tileRow)) {
     if (Math.random() >= KARAOKE_STAY_CHANCE) return false;
     if (cat) {
