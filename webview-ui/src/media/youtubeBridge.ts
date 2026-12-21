@@ -73,6 +73,15 @@ function savedShuffle(): boolean {
   }
 }
 
+/** The media player's last link, as pasted ('' when none or no storage). */
+function storedLink(): string {
+  try {
+    return window.localStorage.getItem(MEDIA_LINK_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 class YouTubeBridge {
   private frame: HTMLIFrameElement | null = null;
   private state: YouTubeState = IDLE;
@@ -278,12 +287,7 @@ class YouTubeBridge {
     const now = Date.now();
     if (now - this.lastResumeSave < YOUTUBE_RESUME_SAVE_MS) return;
     this.lastResumeSave = now;
-    let link = '';
-    try {
-      link = window.localStorage.getItem(MEDIA_LINK_STORAGE_KEY) ?? '';
-    } catch {
-      return;
-    }
+    const link = storedLink();
     if (!link) return;
     const nearEnd = this.duration > 0 && this.duration - this.currentTime < YOUTUBE_RESUME_END_SEC;
     const time = nearEnd ? 0 : this.currentTime;
