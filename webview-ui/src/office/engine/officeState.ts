@@ -60,7 +60,7 @@ import {
   updateCharacter,
   updateHelper,
 } from './characters.js';
-import { setDanceLayout } from './dance.js';
+import { karaokeSpot, onKaraokeTile, setDanceLayout } from './dance.js';
 import {
   besideTiles,
   deskTileOf,
@@ -1511,8 +1511,15 @@ export class OfficeState {
       ];
       const footprint = (type: string) =>
         type === CAT_TOY_TYPE ? { footprintW: 1, footprintH: 1 } : getCatalogEntry(type);
-      const spots = catSpots(things, footprint, (col, row) =>
-        isWalkable(col, row, this.tileMap, this.blockedTiles),
+      // In the karaoke room only spots in plain view: not against the wall
+      // (a cat by the TV or a speaker looked like it stood on the wall) and not
+      // behind furniture.
+      const spots = catSpots(
+        things,
+        footprint,
+        (col, row) =>
+          isWalkable(col, row, this.tileMap, this.blockedTiles) &&
+          (!onKaraokeTile(col, row) || karaokeSpot(col, row)),
       );
       this.catSpotCache = { furniture, blocked: this.blockedTiles, toys, spots };
     }
