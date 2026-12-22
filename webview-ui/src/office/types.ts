@@ -270,6 +270,13 @@ export interface Character extends Blinker {
   /** Idle past the server's sleep threshold: the label reads "Zzz" and, when
    *  the layout has a bedroom Area, the agent rests on a seat there. */
   sleeping?: boolean;
+  /** Idle past most of the sleep threshold (the server's drowsy notice): it
+   *  yawns now and then and strolls slower. Cleared by sleep or work. */
+  drowsy?: boolean;
+  /** Seconds until its next yawn while drowsy. */
+  yawnIn?: number;
+  /** Seconds left of the yawn under way (eyes shut, a puff rising). */
+  yawnSec?: number;
   /** Set once a sleeping agent holds a bedroom seat: its rest there never ends. */
   inBed?: boolean;
   /** Cat theme, idle only (catBehaviour.ts): seconds left sitting on the floor, tail swishing. */

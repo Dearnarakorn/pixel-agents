@@ -40,22 +40,22 @@ test('a napping cat and a cat in bed draw the sleeping frames; a person in bed s
   assert.deepEqual(getCharacterSprite(bed, getCharacterSprites(1)), [['#7']]);
 });
 
-test('a cat resting in its seat swishes its tail (seated, then paws-down typing); a person stays still', () => {
-  setCharacterTemplates([sheet(10)]);
+test('a cat resting in its seat turns to face the room, tail swishing (its sit frames); a person stays still', () => {
+  setCharacterTemplates([{ down: row(10), up: row(10).map(() => [['#up']]), right: row(10) }]);
   const ch = createCharacter(3, 0, null, null);
   ch.state = CharacterState.TYPE;
   ch.isActive = false;
-  ch.dir = Direction.RIGHT;
+  ch.dir = Direction.UP;
   try {
     setCatBehaviour(true);
     ch.frame = 0;
-    assert.deepEqual(getCharacterSprite(ch, getCharacterSprites(0)), [['#7']]);
+    assert.deepEqual(getCharacterSprite(ch, getCharacterSprites(0)), [['#3']]);
     ch.frame = 1;
     assert.deepEqual(getCharacterSprite(ch, getCharacterSprites(0)), [['#4']]);
   } finally {
     setCatBehaviour(false);
   }
-  assert.deepEqual(getCharacterSprite(ch, getCharacterSprites(0)), [['#7']]);
+  assert.deepEqual(getCharacterSprite(ch, getCharacterSprites(0)), [['#up']]);
 });
 
 test('only a cat seated side-on sinks into its cushion', () => {

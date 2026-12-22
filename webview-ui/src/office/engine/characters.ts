@@ -6,6 +6,7 @@ import {
   CAT_SPOT_SIT_SEC,
   CAT_ZOOM_SPEED_MUL,
   DEFAULT_MAX_CONTEXT_TOKENS,
+  DROWSY_WALK_SPEED_MUL,
   HELPER_FOLLOW_RADIUS_TILES,
   HELPER_STAND_UP_DELAY_SEC,
   KARAOKE_DANCE_SEC,
@@ -22,6 +23,8 @@ import {
   WANDER_MOVES_BEFORE_REST_MIN,
   WANDER_PAUSE_MAX_SEC,
   WANDER_PAUSE_MIN_SEC,
+  YAWN_GAP_SEC,
+  YAWN_SEC,
 } from '../../constants.js';
 import { findPath } from '../layout/tileMap.js';
 import type { CharacterSprites } from '../sprites/spriteData.js';
@@ -135,6 +138,7 @@ export function updateCharacter(
   ch.frameTimer += dt;
   tickCatShape(ch, dt);
   tickMail(ch, dt);
+  tickYawn(ch, dt);
   // Mail from someone in the office: go over and take it, then on as usual.
   if (ch.mailVisit && runMailVisit(ch, dt, tileMap, blockedTiles, cat !== null)) return;
   // A team member with its own desk keeps to it, except while music plays: then
@@ -328,7 +332,10 @@ export function updateCharacter(
 
     case CharacterState.WALK: {
       // Walk animation (quicker steps on a dash, slower for a strolling cat)
-      const pace = (ch.speedMul ?? 1) * (cat ? CAT_WALK_SPEED_MUL * catHeavyPace(ch) : 1);
+      const pace =
+        (ch.speedMul ?? 1) *
+        (cat ? CAT_WALK_SPEED_MUL * catHeavyPace(ch) : 1) *
+        (ch.drowsy ? DROWSY_WALK_SPEED_MUL : 1);
       const frameSec = WALK_FRAME_DURATION_SEC / pace;
       if (ch.frameTimer >= frameSec) {
         ch.frameTimer -= frameSec;
@@ -641,9 +648,10 @@ export function getCharacterSprite(ch: Character, sprites: CharacterSprites): Sp
       if (!ch.isActive && !ch.isSubagent) {
         // A cat asleep in bed curls up (people's sheets have no sleeping frames).
         if (ch.inBed && sprites.sleeping) return sprites.sleeping[ch.dir][ch.frame % 2];
-        // A cat resting in its seat keeps its tail swishing: the seated frame and the
-        // paws-down typing frame differ only by the tail.
-        if (isCatBehaviour() && ch.frame % 2) return sprites.typing[ch.dir][1];
+        // A cat resting in its seat turns round to face the room, its back to the
+        // screen, tail swishing: from behind, its resting frames looked just like
+        // typing. Facing front they read as sitting (the frames differ by the tail).
+        if (isCatBehaviour()) return sprites.typing[Direction.DOWN][ch.frame % 2];
         return sprites.seated[ch.dir];
       }
       if (isReadingTool(ch.currentTool)) {
@@ -769,6 +777,30 @@ function karaokePull(
   if (cat) ch.catSpot = target;
   ch.wanderCount++;
   return true;
+}
+
+/**
+ * A drowsy character (idle past most of the sleep threshold) yawns now and
+ * then: eyes shut for the yawn (the blink clock's shut timer) while the
+ * renderer floats a puff up from its head. Work or sleep ends it.
+ */
+function tickYawn(ch: Character, dt: number): void {
+  if (ch.isActive || ch.sleeping) ch.drowsy = false;
+  if (!ch.drowsy) {
+    ch.yawnSec = 0;
+    ch.yawnIn = undefined;
+    return;
+  }
+  if ((ch.yawnSec ?? 0) > 0) {
+    ch.yawnSec = Math.max(0, (ch.yawnSec ?? 0) - dt);
+    return;
+  }
+  // The first yawn comes soon after it gets drowsy, then every 20-40 s.
+  ch.yawnIn = (ch.yawnIn ?? randomRange(1, YAWN_GAP_SEC[0] / 2)) - dt;
+  if (ch.yawnIn > 0) return;
+  ch.yawnSec = YAWN_SEC;
+  ch.blinkShut = Math.max(ch.blinkShut, YAWN_SEC);
+  ch.yawnIn = randomRange(YAWN_GAP_SEC[0], YAWN_GAP_SEC[1]);
 }
 
 /** Sit out a usual rest in the chair before standing up to wander. */

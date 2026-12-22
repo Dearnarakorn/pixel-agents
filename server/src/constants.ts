@@ -32,6 +32,9 @@ export const AGENT_TITLE_MAX_LENGTH = 40;
 /** An external agent whose transcript has not changed for this long is asleep
  *  (the office shows "Zzz" and sends it to bed). Env PIXEL_AGENTS_SLEEP_MIN. */
 export const AGENT_SLEEP_AFTER_MIN = 30;
+/** Past this share of the sleep threshold an idle agent is drowsy: the office
+ *  has it yawn now and then until it goes to sleep. */
+export const AGENT_DROWSY_SHARE = 0.75;
 /** An external agent idle this long is removed from the office; it returns by
  *  itself when its transcript is written again. Env PIXEL_AGENTS_REMOVE_HOURS. */
 export const AGENT_REMOVE_AFTER_HOURS = 24;

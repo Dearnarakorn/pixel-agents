@@ -61,6 +61,9 @@ import {
   SLEEP_Z_SIDE_PX,
   VOID_TILE_DASH_PATTERN,
   VOID_TILE_OUTLINE_COLOR,
+  YAWN_PUFF_COLOR,
+  YAWN_PUFF_RISE_PX,
+  YAWN_SEC,
 } from '../../constants.js';
 import type { SelectionButton } from '../editor/editorState.js';
 import { getColorizedFloorSprite, hasFloorSprites, WALL_COLOR } from '../floorTiles.js';
@@ -537,6 +540,21 @@ export function renderScene(
       });
     }
 
+    // A drowsy agent's yawn: a little puff rising from its mouth, fading as it goes.
+    const yawn = ch.yawnSec ?? 0;
+    if (yawn > 0 && !ch.sleeping) {
+      const t = 1 - yawn / YAWN_SEC;
+      const headY = ch.y + sittingOffset - spriteData.length;
+      const px = offsetX + (ch.x - 2) * zoom;
+      const rise = Math.round(t * YAWN_PUFF_RISE_PX);
+      const py = offsetY + (headY + DANCE_NOTE_HEAD_GAP_PX - rise) * zoom;
+      const alpha = Math.min(1, 2 * (1 - t));
+      drawables.push({
+        zY: charZY + DANCE_NOTE_Z_LIFT,
+        draw: (c) => drawDanceNote(c, px, py, zoom, YAWN_PUFF_COLOR, alpha, YAWN_PUFF),
+      });
+    }
+
     // A cat changing shape (slim ↔ heavy) does it behind a puff of smoke, drawn over it.
     const poof = catPoofProgress(ch);
     if (poof !== null) {
@@ -651,6 +669,8 @@ function drawCatPoof(
 const DANCE_NOTE = ['..##', '..#.', '..#.', '###.', '##..'];
 /** A sleeping cat's "z", 4x4 sprite px, drawn the same way. */
 const SLEEP_Z = ['####', '..#.', '.#..', '####'];
+/** A yawn's puff: a small hollow ring. */
+const YAWN_PUFF = ['.##.', '#..#', '#..#', '.##.'];
 
 /** A little glyph (a '#' grid) at (x, y), one zoomed pixel per cell, with a dark rim. */
 function drawDanceNote(

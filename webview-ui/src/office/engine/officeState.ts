@@ -1110,6 +1110,7 @@ export class OfficeState {
     const ch = this.characters.get(agentId);
     if (!ch || ch.isSubagent) return;
     ch.sleeping = true;
+    ch.drowsy = false;
     if (atDesk) {
       if (!ch.seatId || this.isBedSeat(ch.seatId) || this.seatInWrongZone(ch.seatId, ch.zone)) {
         const seat = this.findFreeSeat(ch.directoryName, ch.zone);
@@ -1140,9 +1141,18 @@ export class OfficeState {
     ch.seatTimer = SLEEPING_SEAT_TIMER_SEC;
   }
 
+  /** Idle past most of the sleep threshold: the agent yawns now and then
+   *  (characters.ts) until it sleeps or works again. */
+  setAgentDrowsy(agentId: number): void {
+    const ch = this.characters.get(agentId);
+    if (!ch || ch.isSubagent || ch.sleeping || ch.isActive) return;
+    ch.drowsy = true;
+  }
+
   /** An agent is working again: clear "Zzz" and walk it back to the seat it left for bed. */
   wakeAgent(agentId: number): void {
     const ch = this.characters.get(agentId);
+    if (ch) ch.drowsy = false;
     if (!ch || !ch.sleeping) return;
     ch.sleeping = false;
     if (!ch.inBed) return;

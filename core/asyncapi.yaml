@@ -374,6 +374,12 @@ components:
             True on the periodic notice that the agent has been idle past the
             sleep threshold. Not an activity change: the office labels it
             "Zzz" and rests it in a bedroom Area; the next "active" wakes it.
+        drowsy:
+          type: boolean
+          description: >-
+            True on the periodic notice that the agent has been idle past
+            AGENT_DROWSY_SHARE of the sleep threshold: the office has it yawn
+            now and then. Not an activity change; sleeping or "active" ends it.
         atDesk:
           type: boolean
           description: >-

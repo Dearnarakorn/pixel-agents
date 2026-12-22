@@ -659,6 +659,9 @@ export function useExtensionMessages(
         if (typeof msg.zone === 'string') os.setAgentZone(id, msg.zone);
         if (typeof msg.stayAtDesk === 'boolean') os.setAgentStayAtDesk(id, msg.stayAtDesk);
         os.sleepAgent(id, msg.atDesk === true);
+      } else if (msg.type === 'agentStatus' && msg.drowsy === true) {
+        // Nearly asleep (idle past most of the sleep threshold): it yawns now and then.
+        os.setAgentDrowsy(msg.id as number);
       } else if (msg.type === 'agentStatus') {
         const id = msg.id as number;
         const status = msg.status as string;

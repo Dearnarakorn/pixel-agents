@@ -340,6 +340,14 @@ export const DANCE_NOTE_HEAD_GAP_PX = 8;
 /** A note sorts just in front of its cat. */
 export const DANCE_NOTE_Z_LIFT = 0.2;
 /** A sleeping agent's floating "z": seconds per z (slower than a dance note). */
+/** A drowsy agent (idle past most of the sleep threshold, the server's notice):
+ *  one yawn's length, the wait between yawns, the rising puff's look, and how
+ *  much slower it strolls. */
+export const YAWN_SEC = 1.6;
+export const YAWN_GAP_SEC: readonly [number, number] = [20, 40];
+export const YAWN_PUFF_COLOR = '#e8ecff';
+export const YAWN_PUFF_RISE_PX = 8;
+export const DROWSY_WALK_SPEED_MUL = 0.6;
 export const SLEEP_Z_CYCLE_SEC = 3.2;
 /** Its colours, one per z in turn. */
 export const SLEEP_Z_COLORS: readonly string[] = ['#cfd6ff', '#9fd8ff', '#f4f4ff'];

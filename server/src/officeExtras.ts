@@ -18,6 +18,7 @@ import * as path from 'path';
 
 import type { AgentStateStore } from './agentStateStore.js';
 import {
+  AGENT_DROWSY_SHARE,
   AGENT_REMOVE_AFTER_HOURS,
   AGENT_SLEEP_AFTER_MIN,
   AGENT_TITLE_MAX_LENGTH,
@@ -424,6 +425,9 @@ export function sleepAndPrune(store: AgentStateStore, skip: ReadonlySet<number>)
         sleeping: true,
         ...(sleepsAtDesk(agent) ? { atDesk: true } : {}),
       });
+    } else if (idleMs > sleepAfterMs * AGENT_DROWSY_SHARE && agentBackgroundTasks(agent) === 0) {
+      // Nearly asleep: the office has it yawn (repeated every pass, like sleeping).
+      store.broadcast({ type: 'agentStatus', id, status: 'waiting', drowsy: true });
     }
   }
   return remove;
