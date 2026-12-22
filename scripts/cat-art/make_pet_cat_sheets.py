@@ -119,9 +119,11 @@ def side_sit(paw_up=False, tail_out=False):
     return img
 
 
-# Asleep, curled up side-on (frames 8-9): the side sitting head with its eye shut
-# (a lid line), laid low on the front paws, a round loaf of a body behind it and
-# the tail wrapped along the front. Columns of the head, rows from its ear tip.
+# Asleep, curled up side-on (frames 8-9): the side walk's head whole (cheek and
+# jaw too, so the face isn't a pointed wedge), its eye shut (a lid line), the
+# face plain (no dark marks), laid low on the front paws; a round loaf of a body
+# behind it and the tail wrapped along the front. Columns of the head, rows from
+# its ear tip.
 SLEEP_HEAD = {
     0: (22, "aa"),
     1: (21, "aba"),
@@ -130,8 +132,9 @@ SLEEP_HEAD = {
     4: (17, "accbbcca"),
     5: (17, "abbbaabca"),     # the eye shut: a lid line
     6: (16, "abbbbbbbba"),
-    7: (15, "abbbbbbbbbe"),   # the nose
-    8: (16, "aabbbbbba"),     # chin on the paws
+    7: (17, "abbbbbbbe"),     # the nose
+    8: (17, "abbbbbbba"),     # the cheek
+    9: (18, "aaaaaaa"),       # chin on the paws
 }
 SLEEP_BOTTOM = 29             # the floor row, like the side sitting cat
 
