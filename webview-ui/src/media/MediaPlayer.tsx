@@ -120,48 +120,6 @@ function storeHistory(list: MediaHistoryEntry[]): void {
   }
 }
 
-/** YouTube's embed refuses pages served from a bare loopback IP; `localhost` plays. */
-function onLoopbackIp(): boolean {
-  const host = window.location.hostname;
-  return host === '127.0.0.1' || host === '[::1]';
-}
-
-/** The URL fragment key that hands the playing link to the reopened page. */
-const HANDOFF_KEY = 'media';
-
-/**
- * The same office (path, query and token unchanged) under `localhost`, with
- * the link in the fragment: storage is per origin, so the new page would not
- * know it otherwise. A fragment never reaches a server.
- */
-function reopenAtLocalhost(link: string): void {
-  const url = new URL(window.location.href);
-  url.hostname = 'localhost';
-  url.hash = new URLSearchParams({ [HANDOFF_KEY]: link }).toString();
-  window.location.replace(url.toString());
-}
-
-/**
- * A link handed over by reopenAtLocalhost: saved as this origin's last link
- * and taken out of the address bar. Read once, when the module loads.
- */
-function takeHandedLink(): boolean {
-  if (typeof window === 'undefined' || !window.location.hash) return false;
-  const link = new URLSearchParams(window.location.hash.slice(1)).get(HANDOFF_KEY);
-  if (!link || !parseMediaLink(link)) return false;
-  try {
-    window.localStorage.setItem(MEDIA_LINK_STORAGE_KEY, link);
-  } catch {
-    return false;
-  }
-  const url = new URL(window.location.href);
-  url.hash = '';
-  window.history.replaceState(window.history.state, '', url.toString());
-  return true;
-}
-
-const handedOver = takeHandedLink();
-
 function savedOnTv(): boolean {
   try {
     return window.localStorage.getItem(MEDIA_ON_TV_STORAGE_KEY) !== 'false';
@@ -233,8 +191,7 @@ interface MediaPlayerProps {
  * either the panel's video slot or the TV's screen, re-placed every frame.
  */
 export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlayerProps) {
-  // A link handed over from 127.0.0.1 opens the panel, ready to press play.
-  const [open, setOpen] = useState(handedOver);
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(savedLink);
   // What plays now, and whether the viewer just asked for it (autoplay). The
   // link restored from last time reopens where it was (a YouTube video and
@@ -624,18 +581,6 @@ export function MediaPlayer({ officeState, zoom, panRef, isEditMode }: MediaPlay
         {error && (
           <p className="px-6 pb-6 text-xs text-status-error">
             Not a YouTube or Spotify link (video, playlist, track, album…).
-          </p>
-        )}
-        {current?.link.service === 'youtube' && onLoopbackIp() && (
-          <p className="px-6 pb-6 text-xs text-text-muted">
-            YouTube refuses to play on a page opened at {window.location.hostname}.{' '}
-            <button
-              type="button"
-              onClick={() => reopenAtLocalhost(savedLink() || draft.trim())}
-              className="underline text-accent-bright bg-transparent border-0 p-0 cursor-pointer"
-            >
-              Open this office at localhost
-            </button>
           </p>
         )}
         {current && onTvNow ? (

@@ -8,9 +8,16 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App.tsx';
 import { initMailSetting } from './characters/mailSetting.js';
+import { localhostUrl } from './localhostUrl.js';
 import { isBrowserRuntime } from './runtime';
 
 async function main() {
+  // An old bookmark at 127.0.0.1 moves to localhost before anything starts.
+  const moved = isBrowserRuntime ? localhostUrl(window.location.href) : null;
+  if (moved) {
+    window.location.replace(moved);
+    return;
+  }
   // How handed-over work shows, as this browser keeps it (Settings).
   initMailSetting();
   // browserMock is for Vite dev mode only (UI prototyping without a server).

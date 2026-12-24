@@ -511,8 +511,11 @@ async function main(): Promise<void> {
     // hook install (see standaloneTokenValid in httpServer.ts). Under `--host
     // 0.0.0.0` the office stays readable from the LAN at this machine's own
     // address; only the consent-bearing toggle needs the token.
-    const displayHost =
-      args.host === '0.0.0.0' || args.host === '::' || args.host === '' ? '127.0.0.1' : args.host;
+    // Loopback is printed as `localhost`: YouTube's embed refuses to play on a
+    // page opened at a bare loopback IP.
+    const displayHost = ['127.0.0.1', '::1', '0.0.0.0', '::', ''].includes(args.host)
+      ? 'localhost'
+      : args.host;
     console.log(
       `\n  Pixel Agents server running at http://${displayHost}:${config.port}/?token=${config.token}\n`,
     );

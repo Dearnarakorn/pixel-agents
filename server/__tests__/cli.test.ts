@@ -290,7 +290,7 @@ describe('dist/cli.js entry-point guard', () => {
         const url = printedUrl(output());
 
         expect(url.hostname).not.toBe('0.0.0.0');
-        expect(['127.0.0.1', 'localhost', '[::1]', '::1']).toContain(url.hostname);
+        expect(url.hostname).toBe('localhost');
         // The wildcard bind must not cost the operator the token either.
         expect(url.searchParams.get('token')).toBe(mintedToken(tmpHome));
         expect((await fetch(url)).status).toBe(200);
