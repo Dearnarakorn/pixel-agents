@@ -163,12 +163,18 @@ class Cat:
             self.g[y][x] = ch
             self.sil.add((x, y))
 
-    def seam(self, upper, lower, below_y):
-        """An outline where the `upper` shape's lower edge lies over the `lower` one (a chin)."""
-        for x, y in upper:
-            if y > below_y and any((x + dx, y + dy) in lower and (x + dx, y + dy) not in upper for dx, dy in N4):
-                if self.g[y][x] in "bc":
-                    self.g[y][x] = "a"
+    def seam(self, upper, lower, below_y, side=False):
+        """An outline where the `upper` shape's lower edge (the head's) lies over the `lower`
+        one: only its two ends, the cheeks tucked into the shoulders, while the throat runs
+        into the chest (one line right across cut the head off, like a snowman's). Side-on
+        it is the jaw, without the nape."""
+        edge = [(x, y) for x, y in upper if y > below_y
+                and any((x + dx, y + dy) in lower and (x + dx, y + dy) not in upper for dx, dy in N4)]
+        lo, hi = min(x for x, _ in edge), max(x for x, _ in edge)
+        for x, y in edge:
+            keep = x >= lo + 2 if side else x - lo <= 3 or hi - x <= 3
+            if keep and self.g[y][x] in "bc":
+                self.g[y][x] = "a"
 
     def outline(self):
         for x, y in self.sil:
@@ -396,7 +402,7 @@ def side_sit(paw=False, out=False, paper=None):
     transfer(c, head, "sit", "head")
     side_head_markings(c, head)
     c.outline()
-    c.seam(head, body, 17)
+    c.seam(head, body, 17, side=True)
     side_face_marks(c)
     if paw:
         c.part({(22, 22), (23, 22), (24, 22), (23, 21), (24, 21)})               # a paw up (typing)
@@ -425,31 +431,48 @@ def side_walk(f):
     transfer(c, head, "walk", "head")
     side_head_markings(c, head)
     c.outline()
-    c.seam(head, body, 16 + dy)
+    c.seam(head, body, 16 + dy, side=True)
     side_face_marks(c, dy - 1)
     return c.g
 
 
+# The sleeping head, drawn like the slim cat's (SLEEP_HEAD there): one tall ear, a round
+# cheek and jaw, the eye a lid line, the nose at the end. First column and letters of each
+# row, from the ear tip down.
+SLEEP_HEAD = [
+    (25, "aa"),
+    (24, "abda"),
+    (21, "aaabbda"),
+    (19, "aaccbbbda"),
+    (18, "accccbbbbba"),
+    (17, "accbbbbbbbba"),
+    (17, "abbbbbaaabba"),
+    (16, "abbbbbbbbbbbba"),
+    (16, "abbbbbbbbbbbbe"),
+    (16, "abbbbbbbbbbbba"),
+    (16, "abbbbbbbbbbba"),
+    (17, "abbbbbbbbba"),
+    (18, "aaaaaaaaa"),
+]
+
+
 def sleep(b):
-    """Curled up asleep (the same in every direction row): a big round loaf, head down on
-    the paws, eyes shut, tail round the front; breathing lifts the back a pixel."""
+    """Curled up asleep (the same in every direction row): a big round loaf, the chin down on
+    two front paws, the tail round the front; breathing lifts the back and head a pixel."""
     c = Cat()
     body = ell(13.5, 23.2 - b * 0.5, 10.5, 6.4 + b * 0.5)
     c.fill(body)
-    # the round head (a pointed muzzle and tall ears were tried, and read as too sharp)
-    head = ell(22, 22.6, 6, 4.8) | ell(22.4, 24.8, 5.6, 2.8)
-    c.fill(tri([(17, 20), (18, 14), (21, 17)]) | tri([(21, 18), (23, 14), (25, 17)]))
-    c.paint({(19, 17), (22, 17), (23, 16)}, "d")
-    c.fill(head)
-    transfer(c, body - head, "sit", "body")
-    transfer(c, head, "sit", "head")
-    side_head_markings(c, head)
-    clear_fur(c, (21, 21, 28, 26))
+    transfer(c, body, "sit", "body")
     c.outline()
-    c.seam(head, body, 22)
-    # the shut eye: a short straight lid line (a curve read as a smiling mouth), the nose
-    c.dots([(22, 23, "a"), (23, 23, "a"), (24, 23, "a"), (27, 24, "e")])
-    c.part({(x, 28) for x in range(8, 24)}, lambda x, y: "c")
+    c.part({(x, 28) for x in range(6, 14)}, lambda x, y: "c")
+    top = 28 - len(SLEEP_HEAD) - b
+    for dy, (x0, text) in enumerate(SLEEP_HEAD):
+        c.dots([(x0 + dx, top + dy, ch) for dx, ch in enumerate(text)])
+    if b:                                                          # no gap under the lifted chin
+        c.dots([(x, 27, "a") for x in range(18, 27)])
+    for x0 in (17, 22):
+        c.dots([(x0, 28, "a"), (x0 + 1, 28, "d"), (x0 + 2, 28, "d"), (x0 + 3, 28, "d"), (x0 + 4, 28, "a")])
+        c.dots([(x, 29, "a") for x in range(x0, x0 + 5)])
     return c.g
 
 
