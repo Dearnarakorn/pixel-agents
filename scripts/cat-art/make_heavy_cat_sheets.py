@@ -227,12 +227,13 @@ def mirror(pts):
 
 
 def front_tail(k, dy=0):
-    """From the front the tail rises behind the head and curls above it, like the slim cat's
-    (drawn first, so the body and head cover its root); k swishes it: tip left, up, right."""
-    p = [((17, 13), (21, 7), (19.5, 3.8), (15.5, 5)),
-         ((17, 13), (20, 7.5), (16.5, 4), (13.5, 5.5)),
-         ((17, 13), (22, 9), (23.5, 4.5), (20.5, 4))][k]
-    return curve(*[(x, y + dy) for x, y in p], r=1.5)   # thick: a heavy cat's tail
+    """From the front the tail stands up behind the head, thick, its tip round (drawn first,
+    so the body and head cover its root); k swishes it: up, leaning left, leaning right. It
+    has no hook at the tip: at this size one read as a "7"."""
+    p = [((17, 13), (17, 9), (17.6, 7), (18.6, 5)),
+         ((17, 13), (17, 9), (13.5, 9), (13.8, 5.2)),
+         ((17, 13), (18, 9), (21, 9), (20.6, 5.2))][k]
+    return curve(*[(x, y + dy) for x, y in p], r=1.15)   # the core: part() rings it with outline
 
 
 FRONT_TAILS = [front_tail(0), front_tail(1), front_tail(2)]
@@ -267,7 +268,7 @@ def front_face_marks(c, dy=0):
 def front_sit(tail=0, paper=None):
     """Sitting, from the front: a pear -- the head straight on a body that flares at the bottom."""
     c = Cat()
-    c.fill(FRONT_TAILS[tail], "c")
+    c.part(FRONT_TAILS[tail], lambda x, y: "c")
     body = ell(16, 24.4, 11, 6.0) | ell(16, 21, 8.4, 5)
     c.fill(body)
     head = front_face(c)
@@ -285,24 +286,35 @@ def front_sit(tail=0, paper=None):
     return c.g
 
 
+def walk_body(bob):
+    """Slung low between the legs, widest at the belly: a pear held up on two paws read as a
+    standing bear."""
+    return ell(16, 20.6 + bob, 11.2, 5.8)
+
+
 def front_walk(f):
-    """Walking towards the viewer: the sitting pear lifted a little, bobbing up on the
-    passing frame, two round front paws stepping under it in turn."""
+    """Walking towards the viewer on all fours: the front legs step in turn before the belly,
+    the hind paws show darker outside them, and it bobs up on the passing frame."""
     c = Cat()
     bob = -1 if f == 1 else 0
-    up = {0: (1, 0), 1: (0, 0), 2: (0, 1)}[f]
-    for x0, u in ((10, up[0]), (18, up[1])):
-        c.fill(paw_bump(x0, 5, 25, 29 - u), "b")
+    up = {0: (2, 0), 1: (0, 0), 2: (0, 2)}[f]
     # the tail up behind the head, as when sitting, swaying from side to side as it walks
-    c.fill(front_tail((0, 1, 2)[f], bob), "c")
-    body = ell(16, 22.6 + bob, 10.4, 5.4) | ell(16, 19.8 + bob, 8.4, 5)
+    c.part(front_tail(f, bob), lambda x, y: "c")
+    for x0, u in ((7, up[1]), (21, up[0])):                        # hind paws: further off, so higher
+        c.fill(paw_bump(x0, 4, 24, 28 - u // 2), "c")
+    body = walk_body(bob)
     c.fill(body)
-    head = front_face(c, bob - 2)
+    head = front_face(c, bob - 1)
     transfer(c, body - head, "front", "body")
     transfer(c, head, "front", "head")
     c.outline()
+    for x0, u in ((10, up[0]), (18, up[1])):                       # front legs, over the belly
+        leg = paw_bump(x0, 5, 24, 30 - u)
+        c.fill(leg, "b")
+        c.paint({(x, y) for x, y in leg if x in (x0, x0 + 4) and y >= 25 or y == 30 - u}, "a")
+    c.outline()
     c.seam(head, body, 14 + bob)
-    front_face_marks(c, bob - 2)
+    front_face_marks(c, bob - 1)
     return c.g
 
 
@@ -335,14 +347,17 @@ def back_sit(tail=0):
 
 
 def back_walk(f):
+    """Walking away on all fours: the hind paws step in turn, the front ones show between them."""
     c = Cat()
     bob = -1 if f == 1 else 0
     up = {0: (1, 0), 1: (0, 0), 2: (0, 1)}[f]
-    for x0, u in ((10, up[0]), (18, up[1])):                       # hind paws stepping in turn
-        c.fill(paw_bump(x0, 5, 25, 29 - u), "b")
-    body = ell(16, 22.6 + bob, 10.4, 5.4) | ell(16, 19.8 + bob, 8.4, 5)
+    for x0, u in ((12, up[1]), (17, up[0])):                       # front paws: further off
+        c.fill(paw_bump(x0, 3, 24, 28 - u // 2), "c")
+    for x0, u in ((7, up[0]), (20, up[1])):
+        c.fill(paw_bump(x0, 5, 22, 30 - u), "b")
+    body = walk_body(bob)
     c.fill(body)
-    head = back_head(c, bob - 2)
+    head = back_head(c, bob - 1)
     transfer(c, body - head, "back", "body")
     transfer(c, head, "back", "head")
     c.outline()
@@ -350,9 +365,9 @@ def back_walk(f):
     # the tail held up and out to one side, clear of the body's outline, swinging to the
     # other side as the cat walks (hanging down it read as a third leg, drawn up the middle
     # of the back as a split)
-    tail = curve((21, 25 + bob), (27, 25 + bob), (29.5, 20 + bob), (27, 16.5 + bob))
+    tail = curve((21, 24 + bob), (27, 24 + bob), (29.3, 19 + bob), (27, 15.5 + bob))
     if f == 1:
-        tail = curve((21, 25 + bob), (27, 25 + bob), (30, 21 + bob), (29.5, 16 + bob))
+        tail = curve((21, 24 + bob), (27, 24 + bob), (29.6, 20 + bob), (29, 15 + bob))
     if f == 2:
         tail = mirror(tail)
     c.part(tail, lambda x, y: "c")                                 # dark, like the slim cat's
@@ -393,8 +408,9 @@ def side_sit(paw=False, out=False, paper=None):
     c = Cat()
     # the tail lies behind along the floor, its tip curling up, like the slim cat's; it
     # flicks higher on the swish frames (drawn first, so the rump covers its root)
-    tip = ((1.2, 26), (2.5, 23)) if out else ((0.8, 28), (1.6, 25.2))
-    c.fill(curve((8, 28.5), (3, 30.2), *tip, r=1.1), "c")
+    tip = ((1.4, 26.5), (3.6, 22.5)) if out else ((1.4, 28.5), (2.4, 24.6))
+    tail = curve((9, 28.4), (4, 29.6), *tip, r=1.1)
+    c.part({(x, y) for x, y in tail if x >= 1 and y <= 29}, lambda x, y: "c")   # room for its outline
     body = ell(13.5, 23.9, 9.2, 6.4) | ell(18.5, 21.4, 5.4, 6.2)
     c.fill(body)
     head = side_head(c)
@@ -423,8 +439,9 @@ def side_walk(f):
     c.fill(paw_bump(hind[0], 5, 24) | paw_bump(front[0], 5, 24), "b")
     # the tail: a big curve up from the rump, its tip swaying, like the slim cat's
     sway = (0, 0.8, 0)[f]
-    c.fill(curve((6, 20 + dy), (1.5, 18.5 + dy), (1.2 + sway, 13 + dy), (4 + sway, 10.5 + dy), r=1.1), "c")
-    body = ell(13.5, 21.1 + dy, 10.2, 4.5) | ell(18, 19.5 + dy, 5.5, 4.8)
+    tail = curve((7, 20 + dy), (2, 19 + dy), (1.8 + sway, 14 + dy), (4.4 + sway, 10.4 + dy), r=1.1)
+    c.part({(x, y) for x, y in tail if x >= 1}, lambda x, y: "c")
+    body = ell(13.5, 21.0 + dy, 10.2, 4.7) | ell(18, 19.5 + dy, 5.5, 4.8)
     c.fill(body)
     head = side_head(c, dy - 1)
     transfer(c, body - head, "walk", "body")
