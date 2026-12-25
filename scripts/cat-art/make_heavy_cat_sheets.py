@@ -286,35 +286,47 @@ def front_sit(tail=0, paper=None):
     return c.g
 
 
-def walk_body(bob):
-    """Slung low between the legs, widest at the belly: a pear held up on two paws read as a
-    standing bear."""
-    return ell(16, 20.6 + bob, 11.2, 5.8)
+STEP = {0: (1, 0), 1: (0, 0), 2: (0, 1)}      # how far the left and right foot is lifted
+FEET = (9, 18)                                # their left columns; each is 6 wide
+
+
+def walk_base(c, f, bob):
+    """The walking cat from the front or back, without its head: the sitting pear lifted on
+    two thick short legs. (All four legs drawn out read as a gorilla at office size.)"""
+    for x0, u in zip(FEET, STEP[f]):
+        c.fill(paw_bump(x0, 6, 24, 29 - u))
+    body = ell(16, 22.6 + bob, 10.4, 5.4) | ell(16, 19.8 + bob, 8.4, 5)
+    c.fill(body)
+    return body
+
+
+def leg_gap(c, f, bob):
+    """The opening between the two legs: a clear round-topped arch. The outline of so narrow
+    a gap closes into a spike hanging between the legs, so its pixels are set one by one."""
+    top = 26 + bob
+    for x, u in zip((14, 18), STEP[f]):
+        for y in range(top, H):
+            c.g[y][x] = "b" if y == top else "a" if y <= 28 - u else "."
+    for x in (15, 16, 17):
+        for y in range(top - 1, H):
+            c.g[y][x] = "b" if y < top else "a" if y == top or (y == top + 1 and x != 16) else "."
 
 
 def front_walk(f):
-    """Walking towards the viewer on all fours: the front legs step in turn before the belly,
-    the hind paws show darker outside them, and it bobs up on the passing frame."""
+    """Walking towards the viewer, stepping on each foot in turn, bobbing up between."""
     c = Cat()
     bob = -1 if f == 1 else 0
-    up = {0: (2, 0), 1: (0, 0), 2: (0, 2)}[f]
     # the tail up behind the head, as when sitting, swaying from side to side as it walks
-    c.part(front_tail(f, bob), lambda x, y: "c")
-    for x0, u in ((7, up[1]), (21, up[0])):                        # hind paws: further off, so higher
-        c.fill(paw_bump(x0, 4, 24, 28 - u // 2), "c")
-    body = walk_body(bob)
-    c.fill(body)
-    head = front_face(c, bob - 1)
+    # (a pixel higher than sitting, since the head is held higher)
+    c.part(front_tail(f, bob - 1), lambda x, y: "c")
+    body = walk_base(c, f, bob)
+    head = front_face(c, bob - 2)
     transfer(c, body - head, "front", "body")
     transfer(c, head, "front", "head")
     c.outline()
-    for x0, u in ((10, up[0]), (18, up[1])):                       # front legs, over the belly
-        leg = paw_bump(x0, 5, 24, 30 - u)
-        c.fill(leg, "b")
-        c.paint({(x, y) for x, y in leg if x in (x0, x0 + 4) and y >= 25 or y == 30 - u}, "a")
-    c.outline()
     c.seam(head, body, 14 + bob)
-    front_face_marks(c, bob - 1)
+    front_face_marks(c, bob - 2)
+    leg_gap(c, f, bob)
     return c.g
 
 
@@ -347,30 +359,25 @@ def back_sit(tail=0):
 
 
 def back_walk(f):
-    """Walking away on all fours: the hind paws step in turn, the front ones show between them."""
+    """Walking away: the same step seen from behind, a dark back over two light round haunches
+    (the slim cat's markings broke up into scraps round the legs)."""
     c = Cat()
     bob = -1 if f == 1 else 0
-    up = {0: (1, 0), 1: (0, 0), 2: (0, 1)}[f]
-    for x0, u in ((12, up[1]), (17, up[0])):                       # front paws: further off
-        c.fill(paw_bump(x0, 3, 24, 28 - u // 2), "c")
-    for x0, u in ((7, up[0]), (20, up[1])):
-        c.fill(paw_bump(x0, 5, 22, 30 - u), "b")
-    body = walk_body(bob)
-    c.fill(body)
-    head = back_head(c, bob - 1)
-    transfer(c, body - head, "back", "body")
+    body = walk_base(c, f, bob)
+    head = back_head(c, bob - 2)
+    haunches = ell(11.4, 27 + bob, 3.6, 4.2) | ell(20.6, 27 + bob, 3.6, 4.2)
+    c.paint(body - head - haunches, "c")
+    c.paint((body - head) & haunches, "b")
     transfer(c, head, "back", "head")
     c.outline()
     c.seam(head, body, 14 + bob)
-    # the tail held up and out to one side, clear of the body's outline, swinging to the
+    leg_gap(c, f, bob)
+    # the tail held up and out to one side, its root clear of the foot below, swinging to the
     # other side as the cat walks (hanging down it read as a third leg, drawn up the middle
     # of the back as a split)
-    tail = curve((21, 24 + bob), (27, 24 + bob), (29.3, 19 + bob), (27, 15.5 + bob))
-    if f == 1:
-        tail = curve((21, 24 + bob), (27, 24 + bob), (29.6, 20 + bob), (29, 15 + bob))
-    if f == 2:
-        tail = mirror(tail)
-    c.part(tail, lambda x, y: "c")                                 # dark, like the slim cat's
+    end = (29.5, 16 + bob) if f == 1 else (27, 16.5 + bob)
+    tail = curve((21, 23 + bob), (27, 23 + bob), (29.6, 19.5 + bob), end)
+    c.part(mirror(tail) if f == 2 else tail, lambda x, y: "c")     # dark, like the slim cat's
     return c.g
 
 
@@ -441,7 +448,7 @@ def side_walk(f):
     sway = (0, 0.8, 0)[f]
     tail = curve((7, 20 + dy), (2, 19 + dy), (1.8 + sway, 14 + dy), (4.4 + sway, 10.4 + dy), r=1.1)
     c.part({(x, y) for x, y in tail if x >= 1}, lambda x, y: "c")
-    body = ell(13.5, 21.0 + dy, 10.2, 4.7) | ell(18, 19.5 + dy, 5.5, 4.8)
+    body = ell(13.5, 21.2 + dy, 10.4, 5.2) | ell(18, 19.5 + dy, 5.5, 4.8)
     c.fill(body)
     head = side_head(c, dy - 1)
     transfer(c, body - head, "walk", "body")
